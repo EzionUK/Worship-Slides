@@ -280,6 +280,50 @@ $('editForm').onsubmit = e => {
 };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).close());
 const colors = ['#000000','#101a2d','#203b36','#342744','#442c2c','#e8e5db'];
+$('exportFile').onclick = () => {
+  const blob = new Blob([JSON.stringify(doc, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = 'worship-slides-' + new Date().toISOString().slice(0,10) + '.json';
+  link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('importFile').onclick = () => $('importInput').click();
+$('importInput').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    if (file.size > 25 * 1024 * 1024) throw new Error('Choose a backup smaller than 25 MB.');
+    const incoming = JSON.parse(await file.text());
+    if (!valid(incoming) || new Set(incoming.songs.map(s => s.id)).size !== incoming.songs.length ||
+        !incoming.setlist.every(id => typeof id === 'string'))
+      throw new Error('This is not a supported Worship Slides backup.');
+    const ids = new Set(incoming.songs.map(s => s.id));
+    if (incoming.setlist.some(id => !ids.has(id))) throw new Error('The backup contains missing setlist songs.');
+    for (const s of incoming.songs) {
+      if (typeof s.backgroundColor === 'number')
+        s.backgroundColor = '#' + (s.backgroundColor & 0xffffff).toString(16).padStart(6,'0');
+      if (s.backgroundColor && !/^#[0-9a-f]{6}$/i.test(s.backgroundColor)) delete s.backgroundColor;
+      if (s.backgroundImage && !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s.backgroundImage))
+        delete s.backgroundImage;
+    }
+    if (!confirm('Merge ' + incoming.songs.length + ' songs and ' + incoming.setlist.length +
+        ' setlist entries into this workspace? Existing songs will be kept.')) return;
+    const merged = structuredClone(doc), mapping = new Map();
+    for (const song of incoming.songs) {
+      const existing = merged.songs.find(s => s.id === song.id);
+      if (existing && JSON.stringify(existing) === JSON.stringify(song)) {
+        mapping.set(song.id, existing.id); continue;
+      }
+      const id = existing ? crypto.randomUUID() : song.id;
+      mapping.set(song.id, id); merged.songs.push({...song, id});
+    }
+    merged.setlist.push(...incoming.setlist.map(id => mapping.get(id)));
+    // Check browser capacity before changing the current workspace.
+    try {
+      localStorage.setItem(cacheKey(), JSON.stringify({doc:merged, revision, dirty:scope !== 'local'}));
+    } catch { throw new Error('Browser storage is full. Your current library was left unchanged.'); }
+    doc = merged; selected = null; index = 0; servicePosition = -1;
+    changed(); notify('Backup imported and merged.');
+  } catch (err) { notify(err instanceof SyntaxError ? 'Choose a valid JSON backup file.' : err.message); }
+};
 function showLayoutValues() {
   $('sizeValue').textContent = $('lyricSize').value + '%';
   $('spacingValue').textContent = Number($('lineSpacing').value).toFixed(1);
