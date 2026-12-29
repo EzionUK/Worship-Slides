@@ -1,6 +1,7 @@
 export const keys = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const pitches = {C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
 export const shapeKey = (key, capo) => keys[(pitches[key] - Number(capo) + 12) % 12];
+export const soundingKey = (shape, capo) => keys[(pitches[shape] + Number(capo)) % 12];
 export function transpose(chart, from, to) {
   const shift = (pitches[to] - pitches[from] + 12) % 12;
   if (!shift) return chart;
@@ -21,13 +22,65 @@ function chordRow(line) {
   if (!tokens.length || !tokens.every(m => chordToken.test(m[0].replace(/^\[|\]$/g,'')))) return null;
   return tokens.map(m => ({name:m[0].replace(/^\[|\]$/g,''), column:m.index}));
 }
+function cleanChartText(raw) {
+  return raw
+    .replace(/^\s*(?:#{1,6}\s*)?\[[^\]\n]+\]\(https?:\/\/[^\n)]+\)[ \t]*$/gim, '')
+    .replace(/&#x0*a;|&#10;|<br\s*\/?>/gi, '\n')
+    .replace(/&#x0*20;|&#32;|&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/\r/g, '');
+}
+// Chord charts can fit both a major key and its relative minor. Prefer the
+// chord most clearly used as the tonic, and decline weak or tied guesses.
+export function inferShapeKey(raw) {
+  const names = [];
+  for (const line of cleanChartText(raw).split('\n')) {
+    const row = chordRow(line);
+    if (row) names.push(...row.map(c => c.name));
+    else for (const m of line.matchAll(/\[([^\]\n]+)\]/g)) {
+      if (chordToken.test(m[1])) names.push(m[1]);
+    }
+  }
+  const chords = names.map(name => {
+    const m = name.match(/^([A-G](?:#|b)?)(.*?)(?:\/[A-G](?:#|b)?)?$/);
+    return m && pitches[m[1]] !== undefined ? {
+      root:pitches[m[1]], quality:/^(?:dim|m(?:$|[0-9]|sus)|min)/.test(m[2]) ? (m[2].startsWith('dim') ? 'dim' : 'min') : 'maj'
+    } : null;
+  }).filter(Boolean);
+  if (new Set(chords.map(c => c.root)).size < 2) return null;
+  const major = [[0,'maj'],[2,'min'],[4,'min'],[5,'maj'],[7,'maj'],[9,'min'],[11,'dim']];
+  const minor = [[0,'min'],[2,'dim'],[3,'maj'],[5,'min'],[7,'min'],[8,'maj'],[10,'maj']];
+  const scores = [];
+  for (let root=0;root<12;root++) for (const mode of ['major','minor']) {
+    const scale = mode === 'major' ? major : minor;
+    let score = 0, inScale = 0;
+    for (const chord of chords) {
+      const degree = (chord.root - root + 12) % 12;
+      const match = scale.find(([n]) => n === degree);
+      if (!match) { score -= 3; continue; }
+      inScale++;
+      score += match[1] === chord.quality ? 3 : (mode === 'minor' && degree === 7 && chord.quality === 'maj' ? 3 : 1);
+      if (degree === 0 && chord.quality === (mode === 'major' ? 'maj' : 'min')) score += 2;
+    }
+    for (const chord of [chords[0], chords[chords.length-1]]) {
+      if (chord.root === root && chord.quality === (mode === 'major' ? 'maj' : 'min')) score += 3;
+    }
+    scores.push({root, score, inScale});
+  }
+  scores.sort((a,b) => b.score-a.score);
+  const best = scores[0], other = scores.find(s => s.root !== best.root);
+  return best.inScale / chords.length >= .75 && best.score - other.score >= 3 ? keys[best.root] : null;
+}
 export function formatChart(raw) {
-  const decoded = raw.replace(/&#x20;|&#32;|&nbsp;/gi, ' ').replace(/&amp;/g,'&').replace(/\r/g, '');
+  const decoded = cleanChartText(raw);
   const lines = decoded.split('\n'), normalized = [];
   for (let i=0;i<lines.length;i++) {
     const row = chordRow(lines[i]);
-    if (row && lines[i+1]?.trim() && !chordRow(lines[i+1]) && !/^\s*\[.*\]\s*$/.test(lines[i+1])) {
-      const lyric = lines[++i]; let result = '', cursor = 0;
+    let next = i + 1;
+    if (row) while (next < lines.length && !lines[next].trim()) next++;
+    if (row && lines[next]?.trim() && !chordRow(lines[next]) && !/^\s*\[.*\]\s*$/.test(lines[next])) {
+      const lyric = lines[next]; i = next; let result = '', cursor = 0;
       for (const chord of row) {
         // Move an estimated chord position to the start of its word.
         let pos = Math.min(chord.column, lyric.length);
@@ -53,6 +106,7 @@ export function formatChart(raw) {
   flush(); return output.join('\n\n');
 }
 export function chartMetadata(raw) {
+  raw = cleanChartText(raw);
   const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim();
   const key = raw.match(/\b(?:sounding\s+)?key\s*:\s*([A-G](?:#|b|♭|♯)?)/i)?.[1]?.replace('♭','b').replace('♯','#');
   const capo = raw.match(/\bcapo\s*:\s*(\d{1,2}|none|no capo)/i)?.[1];
@@ -60,7 +114,8 @@ export function chartMetadata(raw) {
   const fret = capo ? (/^\d/.test(capo) ? Number(capo) : 0) : null;
   return {title, key:pitch === undefined ? null : keys[pitch], capo:fret !== null && fret <= 11 ? fret : null,
     chart:raw.replace(/^\s*(?:Artist|Album|Song)\s*:.*$/gim,'')
-      .replace(/^\s*(?:Sounding\s+)?Key\s*:.*$/gim,'').trim()};
+      .replace(/^\s*(?:Sounding\s+)?Key\s*:.*$/gim,'')
+      .replace(/^\s*Capo\s*:.*$/gim,'').trim()};
 }
 // Render inline chord markers above intact lyric lines for the leader.
 export function leader(chart) {
