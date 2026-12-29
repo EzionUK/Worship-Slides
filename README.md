@@ -25,6 +25,10 @@ Select Present to navigate slides. The Audience Window opens automatically. Shar
 
 See [Supabase email authentication](https://supabase.com/docs/guides/auth/auth-email-passwordless), [Google authentication](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), and [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
+## Cloud welcome
+
+The sign-in button introduces optional cloud features to new visitors. After choosing Sign In to Cloud, that browser opens sign-in directly on subsequent visits. The preference grants no access. Pricing and payment processing are not configured. Cloud access remains available as before during the beta.
+
 ## Account options
 
 The account dialog supports email/password sign-in, registration and password recovery. Existing email-link users can use **Forgot password?** to establish a password. Email confirmation and recovery still require working email delivery and an allowed redirect URL.
