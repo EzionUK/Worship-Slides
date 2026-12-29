@@ -24,16 +24,23 @@ async function request(path, options = {}, token = '') {
 export async function initialise() {
   if (!configured) return null;
   const params = new URLSearchParams(location.hash.slice(1));
-  if (params.has('error_description')) {
-    history.replaceState(null, '', location.pathname + location.search);
-    throw new Error(params.get('error_description'));
+  const query = new URLSearchParams(location.search);
+  if (params.has('error_description') || query.has('error_description')) {
+    const message = params.get('error_description') || query.get('error_description');
+    history.replaceState(null, '', location.pathname);
+    throw new Error(message || 'The sign-in link could not be verified.');
+  }
+  if (query.has('code')) {
+    history.replaceState(null, '', location.pathname);
+    throw new Error('This link uses a different sign-in flow. Request a new link from Worship Slides.');
   }
   if (params.has('access_token') && params.has('refresh_token')) {
     const token = params.get('access_token');
+    // Remove credentials from the address bar before making network requests.
+    history.replaceState(null, '', location.pathname);
     const user = await request('/auth/v1/user', {}, token);
     store({ access_token: token, refresh_token: params.get('refresh_token'),
       expires_at: Math.floor(Date.now()/1000) + Number(params.get('expires_in') || 3600), user });
-    history.replaceState(null, '', location.pathname + location.search);
   }
   return session?.user || null;
 }
