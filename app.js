@@ -1,4 +1,4 @@
-import {keys, shapeKey, transpose, slides, lyrics, formatChart, chartMetadata, leader} from './chart.js';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, leader} from './chart.js';
 import * as cloud from './cloud.js';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
@@ -203,14 +203,16 @@ $('audChords').onchange = render; $('continuous').onchange = render;
 $('sidebarToggle').onclick = () => document.querySelector('.shell').classList.toggle('collapsed');
 $('clearSet').onclick = () => {if (doc.setlist.length && confirm('Clear this service setlist?')) {doc.setlist = []; changed();}};
 new ResizeObserver(fitStage).observe($('stage'));
+$('key').append(new Option('Select key', ''));
 for (const k of keys) $('key').append(new Option(k, k));
 for (let i=0;i<=11;i++) $('capo').append(new Option(i ? 'Fret ' + i : 'No capo', String(i)));
 function openEditor(s=null) {
   editing = s?.id || null; $('editTitle').textContent = s ? 'Edit Song' : 'Add Song';
   $('songTitle').value = s?.title || ''; $('chart').value = s?.chart || '';
   $('sourceUrl').value = s?.sourceUrl || ''; updateSourceLink();
-  $('key').value = s?.key || 'C'; $('capo').value = String(s?.capo || 0);
-  editShape = shapeKey($('key').value, $('capo').value); $('editor').showModal();
+  $('key').value = s?.key || ''; $('capo').value = String(s?.capo || 0);
+  editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
+  $('editor').showModal();
 }
 function sourceLink() {
   try {
@@ -239,8 +241,10 @@ $('useSource').onclick = () => {
   notify('Title suggested from URL. Check it before saving.');
 };
 function retune() {
+  if (!$('key').value) return;
   const next = shapeKey($('key').value, $('capo').value);
-  $('chart').value = transpose($('chart').value, editShape, next); editShape = next;
+  if (editShape) $('chart').value = transpose($('chart').value, editShape, next);
+  editShape = next;
 }
 $('key').onchange = retune; $('capo').onchange = retune;
 $('add').onclick = () => openEditor();
@@ -251,11 +255,14 @@ $('chart').addEventListener('paste', e => {
   e.preventDefault();
   const parsed = chartMetadata(raw);
   if (parsed.title && !$('songTitle').value) $('songTitle').value = parsed.title;
-  if (parsed.key) $('key').value = parsed.key;
   if (parsed.capo !== null) $('capo').value = String(parsed.capo);
-  editShape = shapeKey($('key').value, $('capo').value);
+  const inferred = parsed.key ? null : inferShapeKey(parsed.chart);
+  const sourceKey = parsed.key || (inferred ? soundingKey(inferred, $('capo').value) : null);
+  if (sourceKey) $('key').value = sourceKey;
+  editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
   $('chart').value = formatChart(parsed.chart);
-  notify('Chart formatted. Review chord positions and slide breaks.');
+  notify(inferred ? 'Starting key estimated as ' + sourceKey + '. Please confirm the key and capo.' :
+    parsed.key ? 'Chart formatted using its stated key.' : 'Chart formatted. Select its original sounding key before transposing.');
 });
 $('editForm').onsubmit = e => {
   e.preventDefault(); const title = $('songTitle').value.trim(), chart = $('chart').value.trim();
