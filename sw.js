@@ -1,5 +1,5 @@
-const CACHE = 'worship-studio-v20';
-const FILES = ['./','./index.html','./style.css?v=20','./config.js','./app.js?v=20','./chart.js?v=20','./cloud.js?v=20','./audience.html','./audience.js'];
+const CACHE = 'worship-studio-v21';
+const FILES = ['./','./index.html','./style.css?v=21','./config.js','./app.js?v=21','./chart.js?v=21','./cloud.js?v=21','./audience.html','./audience.js'];
 self.addEventListener('install', event => {event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));});
 self.addEventListener('activate', event => {event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('worship-studio-') && k !== CACHE).map(k => caches.delete(k)))));});
 self.addEventListener('fetch', event => {
