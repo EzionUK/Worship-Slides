@@ -24,9 +24,10 @@
 </div>
 <dialog id="editor"><form id="editForm"><div class="dialog-head"><h2 id="editTitle">Add Song</h2><button type="button" data-close="editor">✕</button></div>
 <label>Song website URL<input id="sourceUrl" type="url" placeholder="https://…"></label>
-<div class="source-actions"><button type="button" id="useSource">Use link for title</button><a id="openSource" target="_blank" rel="noopener noreferrer" hidden>Open website ↗</a></div>
+<div class="source-actions"><button type="button" id="useSource">Use link for title &amp; artist</button><a id="openSource" target="_blank" rel="noopener noreferrer" hidden>Open website ↗</a></div>
 <p class="hint">Save the source link here. Open the website and paste a chart you have permission to use below for automatic slide formatting.</p>
 <label>Song title<input id="songTitle" required maxlength="200"></label>
+<label>Singer / artist<input id="songArtist" maxlength="200" placeholder="Artist name"></label>
 <div class="fields"><label>Sounding key<select id="key" required></select></label><label>Capo fret<select id="capo"></select></label></div>
 <label>Lyrics and chords<textarea id="chart" rows="13" placeholder="Paste your authorized lyrics and [G]chords here. Separate slides with a blank line."></textarea></label>
 <p class="hint">Use [G] before a word for chords. Changing key or capo transposes the chord shapes automatically.</p>
