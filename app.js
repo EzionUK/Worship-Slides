@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=19';
-import * as cloud from './cloud.js?v=19';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=20';
+import * as cloud from './cloud.js?v=20';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -484,7 +484,7 @@ function setAuthMode(mode) {
 }
 function accountInfo() {
   const user = cloud.currentUser();
-  if (user && authMode !== 'recovery') $('authTitle').textContent = 'Account';
+  if (user && authMode !== 'recovery') $('authTitle').textContent = 'Profile';
   $('authInfo').textContent = authMode === 'recovery' ? 'Choose a new password to finish recovery.' :
     user ? 'Signed in as ' + user.email : !cloud.configured ?
     'Cloud sign-in is not configured yet. You can use the local studio now.' :
@@ -510,7 +510,7 @@ function localLibrary() {
 }
 function updateAccountNotice() {
   const user = cloud.currentUser();
-  $('account').textContent = user ? 'Account · Signed in' : 'Account';
+  $('account').textContent = user ? 'Signed In' : 'Sign In';
   $('localCopyNotice').hidden = !user || scope === 'local' || !valid(localLibrary()) ||
     !localLibrary().songs.length || sessionStorage.getItem('dismiss-local-copy-' + user.id) === '1';
 }
@@ -593,7 +593,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=20').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
