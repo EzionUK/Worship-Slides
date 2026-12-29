@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=23';
-import * as cloud from './cloud.js?v=23';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=24';
+import * as cloud from './cloud.js?v=24';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -282,13 +282,18 @@ $('chart').addEventListener('paste', e => {
       !confirm('Replace the current chart with the song extracted from this page?')) return;
   if (parsed.title && !$('songTitle').value) $('songTitle').value = parsed.title;
   if (parsed.artist && !$('songArtist').value) $('songArtist').value = parsed.artist;
+  const inferred = inferShapeKey(parsed.chart);
+  const estimatedCapo = parsed.capo === null && parsed.key && inferred
+    ? estimateCapo(parsed.key, inferred) : null;
   if (parsed.capo !== null) $('capo').value = String(parsed.capo);
-  const inferred = parsed.key ? null : inferShapeKey(parsed.chart);
+  else if (estimatedCapo !== null) $('capo').value = String(estimatedCapo);
   const sourceKey = parsed.key || (inferred ? soundingKey(inferred, $('capo').value) : null);
   if (sourceKey) $('key').value = sourceKey;
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
   $('chart').value = formatChart(parsed.chart);
-  notify(parsed.page ? 'Song extracted from page. Review the key, chords and slide breaks.' :
+  notify(estimatedCapo !== null && estimatedCapo > 0 ?
+    'Capo estimated at fret ' + estimatedCapo + ' from ' + parsed.key + ' and ' + inferred + ' chord shapes. Please confirm.' :
+    parsed.page ? 'Song extracted from page. Review the key, chords and slide breaks.' :
     inferred ? 'Starting key estimated as ' + sourceKey + '. Please confirm the key and capo.' :
     parsed.key ? 'Chart formatted using its stated key.' : 'Chart formatted. Select its original sounding key before transposing.');
 });
@@ -615,7 +620,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=23').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=24').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();

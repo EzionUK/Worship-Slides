@@ -4,6 +4,14 @@ const pitches = {C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,
 const keyPitch = key => pitches[key?.replace(/m$/, '')];
 export const shapeKey = (key, capo) => chromatic[(keyPitch(key) - Number(capo) + 12) % 12] + (key.endsWith('m') ? 'm' : '');
 export const soundingKey = (shape, capo) => chromatic[(keyPitch(shape) + Number(capo)) % 12] + (shape.endsWith('m') ? 'm' : '');
+// A stated sounding key and a confidently inferred chord-shape key can
+// suggest a capo when a copied page leaves its capo field blank.
+export function estimateCapo(sounding, shape) {
+  const a = keyPitch(sounding), b = keyPitch(shape);
+  if (a === undefined || b === undefined || sounding.endsWith('m') !== shape.endsWith('m')) return null;
+  const fret = (a - b + 12) % 12;
+  return fret <= 7 ? fret : null;
+}
 export function transpose(chart, from, to) {
   const shift = (keyPitch(to) - keyPitch(from) + 12) % 12;
   if (!shift) return chart;
@@ -134,8 +142,8 @@ export function chartMetadata(raw) {
   const ugTitle = raw.match(/^\s*(.+?)\s+Chords by\s+(.+?)\s*$/im);
   const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[1]?.trim();
   const artist = raw.match(/^\s*Artist\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[2]?.trim() || linkedArtist?.[1]?.trim();
-  const key = raw.match(/\b(?:sounding\s+)?key\s*:\s*([A-G](?:#|b|♭|♯)?(?:m(?!aj)|\s+minor)?)/i)?.[1]?.replace('♭','b').replace('♯','#').replace(/\s+minor$/i,'m');
-  const capo = raw.match(/capo\s*:\s*(\d{1,2}|none|no capo)/i)?.[1];
+  const key = raw.match(/(?:\b|(?<=[A-G]))(?:sounding[ \t]+)?key[ \t]*:[ \t]*([A-G](?:#|b|♭|♯)?(?:m(?!aj)|[ \t]+minor)?)/i)?.[1]?.replace('♭','b').replace('♯','#').replace(/[ \t]+minor$/i,'m');
+  const capo = raw.match(/capo[ \t]*:[ \t]*(?:fret[ \t]*)?(\d{1,2}|none|no capo)/i)?.[1];
   const minor = key?.endsWith('m');
   const pitch = key ? keyPitch(key[0].toUpperCase() + key.slice(1)) : undefined;
   const fret = capo ? (/^\d/.test(capo) ? Number(capo) : 0) : null;
