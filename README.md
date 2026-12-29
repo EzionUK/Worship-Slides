@@ -25,6 +25,12 @@ Select Present to navigate slides. The Audience Window opens automatically. Shar
 
 See [Supabase email authentication](https://supabase.com/docs/guides/auth/auth-email-passwordless), [Google authentication](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), and [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
+## Account options
+
+The account dialog supports email/password sign-in, registration and password recovery. Existing email-link users can use **Forgot password?** to establish a password. Email confirmation and recovery still require working email delivery and an allowed redirect URL.
+
+Google is enabled by default in the web client. Microsoft and Apple buttons remain disabled until their providers are configured in Supabase. Follow [Microsoft setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-azure) and [Apple setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple), using the Supabase callback URL shown in each provider. After configuring and testing them, add `authProviders: ['google','azure','apple']` to the public object in `config.js`. Keep provider secrets in Supabase and never in this file. Microsoft requests the email scope. Apple web sign-in requires a Services ID and a client secret that may need renewal.
+
 ## Storage and recovery
 
 Each account has a separate browser cache and cloud document. Changes save locally and then sync when connected. A revision check pauses sync if another device changed the document. Loading the cloud copy replaces unsynced local changes. Retry sync checks the current revision again. Use Export file to download a JSON backup without signing in. Import file merges a backup into the current workspace and preserves existing songs.
