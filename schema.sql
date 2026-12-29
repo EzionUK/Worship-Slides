@@ -1,4 +1,5 @@
--- Run in the Supabase SQL editor for a new project.
+-- Run in the Supabase SQL editor. Safe to rerun for this table.
+begin;
 create table if not exists public.worship_libraries (
   user_id uuid primary key references auth.users(id) on delete cascade,
   revision integer not null default 1 check (revision > 0),
@@ -8,6 +9,11 @@ create table if not exists public.worship_libraries (
 alter table public.worship_libraries enable row level security;
 revoke all on public.worship_libraries from anon;
 grant select, insert, update, delete on public.worship_libraries to authenticated;
+-- Replace only the policies managed by Worship Slides.
+drop policy if exists "Read own library" on public.worship_libraries;
+drop policy if exists "Create own library" on public.worship_libraries;
+drop policy if exists "Update own library" on public.worship_libraries;
+drop policy if exists "Delete own library" on public.worship_libraries;
 create policy "Read own library" on public.worship_libraries
   for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Create own library" on public.worship_libraries
@@ -24,3 +30,4 @@ $$;
 drop trigger if exists touch_worship_library on public.worship_libraries;
 create trigger touch_worship_library before update on public.worship_libraries
   for each row execute function public.touch_worship_library();
+commit;
