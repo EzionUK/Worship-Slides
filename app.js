@@ -156,6 +156,7 @@ function paintStage() {
   fitStage(); broadcast();
 }
 function render() {
+  updateAccountNotice();
   renderLists();
   const s = song(), parts = currentSlides(); index = Math.max(0, Math.min(index, parts.length-1));
   $('title').textContent = presenting ? 'Presenting' : (s?.title || 'Studio');
@@ -386,6 +387,21 @@ function accountInfo() {
   $('syncActions').hidden = !user;
   $('localImport').hidden = !user;
 }
+function localLibrary() {
+  try { return JSON.parse(localStorage.getItem('worship-library-v1-local') || 'null')?.doc; }
+  catch { return null; }
+}
+function updateAccountNotice() {
+  const user = cloud.currentUser();
+  $('account').textContent = user ? 'Account · Signed in' : 'Account';
+  $('localCopyNotice').hidden = !user || scope === 'local' || !valid(localLibrary()) ||
+    !localLibrary().songs.length || sessionStorage.getItem('dismiss-local-copy-' + user.id) === '1';
+}
+$('dismissLocalNotice').onclick = () => {
+  const user = cloud.currentUser();
+  if (user) sessionStorage.setItem('dismiss-local-copy-' + user.id, '1');
+  updateAccountNotice();
+};
 $('account').onclick = () => {accountInfo(); $('authMessage').textContent = ''; $('auth').showModal();};
 $('emailForm').onsubmit = async e => {
   e.preventDefault();
@@ -411,18 +427,23 @@ $('loadRemote').onclick = async () => {
     cache(); status('Cloud saved'); render(); $('auth').close();
   } catch (err) {$('authMessage').textContent = err.message;}
 };
-$('localImport').onclick = () => {
-  let local; try {local = JSON.parse(localStorage.getItem('worship-library-v1-local') || 'null')?.doc;} catch {}
-  if (!valid(local) || !local.songs.length) {$('authMessage').textContent = 'No local songs to copy.'; return;}
+$('localImport').onclick = $('copyLocalNotice').onclick = () => {
+  const local = localLibrary(), user = cloud.currentUser();
+  if (!user || !valid(local) || !local.songs.length) {$('authMessage').textContent = 'No local songs to copy.'; return;}
   if (!confirm('Copy local songs and setlist into this account?')) return;
   const mapping = new Map();
   for (const s of local.songs) {const id = crypto.randomUUID(); mapping.set(s.id,id); doc.songs.push({...s,id});}
   doc.setlist.push(...local.setlist.map(id => mapping.get(id)).filter(Boolean));
-  changed(); $('auth').close(); notify('Local songs copied to your account.');
+  sessionStorage.setItem('dismiss-local-copy-' + user.id, '1');
+  changed(); if ($('auth').open) $('auth').close(); notify('Local songs copied. Check the sync status.');
 };
 async function start() {
   try {const user = await cloud.initialise(); await openScope(user);}
-  catch (err) {await openScope(null); notify('Sign-in failed: ' + err.message);}
+  catch (err) {
+    await openScope(null); accountInfo();
+    $('authMessage').textContent = 'Sign-in failed: ' + err.message + ' Request a fresh link.';
+    $('auth').showModal();
+  }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
     navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
