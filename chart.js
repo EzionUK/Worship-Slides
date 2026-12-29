@@ -1,9 +1,11 @@
-export const keys = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const chromatic = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+export const keys = [...chromatic, ...chromatic.map(k => k + 'm')];
 const pitches = {C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
-export const shapeKey = (key, capo) => keys[(pitches[key] - Number(capo) + 12) % 12];
-export const soundingKey = (shape, capo) => keys[(pitches[shape] + Number(capo)) % 12];
+const keyPitch = key => pitches[key?.replace(/m$/, '')];
+export const shapeKey = (key, capo) => chromatic[(keyPitch(key) - Number(capo) + 12) % 12] + (key.endsWith('m') ? 'm' : '');
+export const soundingKey = (shape, capo) => chromatic[(keyPitch(shape) + Number(capo)) % 12] + (shape.endsWith('m') ? 'm' : '');
 export function transpose(chart, from, to) {
-  const shift = (pitches[to] - pitches[from] + 12) % 12;
+  const shift = (keyPitch(to) - keyPitch(from) + 12) % 12;
   if (!shift) return chart;
   return chart.replace(/\[([^\]\n]+)\]/g, (whole, chord) => {
     const m = chord.match(/^([A-G](?:#|b)?)((?:maj|min|m|sus|dim|aug|add|[0-9]|[()+-])*)(?:\/([A-G](?:#|b)?))?$/);
@@ -24,12 +26,32 @@ function chordRow(line) {
 }
 function cleanChartText(raw) {
   return raw
+    .replace(/\\\r?\n/g, '\n')
     .replace(/^\s*(?:#{1,6}\s*)?\[[^\]\n]+\]\(https?:\/\/[^\n)]+\)[ \t]*$/gim, '')
     .replace(/&#x0*a;|&#10;|<br\s*\/?>/gi, '\n')
     .replace(/&#x0*20;|&#32;|&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
+    .replace(/&quot;|&#34;/gi, '"')
+    .replace(/&#39;|&#x27;|&apos;/gi, "'")
     .replace(/\*\*([^*\n]+)\*\*/g, '$1')
     .replace(/\r/g, '');
+}
+const sectionHeading = /^\s*\[(?:verse|chorus|pre[ -]?chorus|bridge|intro|outro|tag|interlude|instrumental|refrain|ending)(?:\s+\d+)?\]\s*$/i;
+// Only trim page furniture when there is evidence this is a copied web page.
+// Ordinary charts, including their intentional spacing and repetitions, stay intact.
+function pageChart(raw) {
+  const lines = raw.split('\n');
+  const isPage = /ultimate[ -]guitar\.com|\bDifficulty\s*:|\bLast update\s*:|\bRelated tabs\b|\bTerms of Service\b/i.test(raw);
+  if (!isPage) return null;
+  const start = lines.findIndex(line => sectionHeading.test(line));
+  if (start < 0) return null;
+  const body = [];
+  for (const line of lines.slice(start)) {
+    if (/^\s*(?:X|Last update\s*:|Rating\s*$|Related tabs\s*$|Strumming pattern\s*$|Please, rate this tab|©\s*\d{4}|All artists\s*$|More Versions\s*$|\d+ comments\s*$)\s*$/i.test(line) ||
+        /^\s*Last update\s*:/i.test(line)) break;
+    body.push(line);
+  }
+  return body.join('\n').trim();
 }
 // Chord charts can fit both a major key and its relative minor. Prefer the
 // chord most clearly used as the tonic, and decline weak or tied guesses.
@@ -66,11 +88,12 @@ export function inferShapeKey(raw) {
     for (const chord of [chords[0], chords[chords.length-1]]) {
       if (chord.root === root && chord.quality === (mode === 'major' ? 'maj' : 'min')) score += 3;
     }
-    scores.push({root, score, inScale});
+    scores.push({root, mode, score, inScale});
   }
   scores.sort((a,b) => b.score-a.score);
   const best = scores[0], other = scores.find(s => s.root !== best.root);
-  return best.inScale / chords.length >= .75 && best.score - other.score >= 3 ? keys[best.root] : null;
+  return best.inScale / chords.length >= .75 && best.score - other.score >= 3
+    ? chromatic[best.root] + (best.mode === 'minor' ? 'm' : '') : null;
 }
 export function formatChart(raw) {
   const decoded = cleanChartText(raw);
@@ -106,15 +129,19 @@ export function formatChart(raw) {
   flush(); return output.join('\n\n');
 }
 export function chartMetadata(raw) {
+  const linkedArtist = raw.match(/^\s*(?:#{1,6}\s*)?\[([^\]]+)\]\(https?:\/\/[^\s)]+\/artist\/[^\s)]+\)\s*$/im);
   raw = cleanChartText(raw);
-  const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim();
-  const artist = raw.match(/^\s*Artist\s*:\s*(.+)$/im)?.[1]?.trim();
-  const key = raw.match(/\b(?:sounding\s+)?key\s*:\s*([A-G](?:#|b|♭|♯)?)/i)?.[1]?.replace('♭','b').replace('♯','#');
-  const capo = raw.match(/\bcapo\s*:\s*(\d{1,2}|none|no capo)/i)?.[1];
-  const pitch = key ? pitches[key[0].toUpperCase() + key.slice(1)] : undefined;
+  const ugTitle = raw.match(/^\s*(.+?)\s+Chords by\s+(.+?)\s*$/im);
+  const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[1]?.trim();
+  const artist = raw.match(/^\s*Artist\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[2]?.trim() || linkedArtist?.[1]?.trim();
+  const key = raw.match(/\b(?:sounding\s+)?key\s*:\s*([A-G](?:#|b|♭|♯)?(?:m(?!aj)|\s+minor)?)/i)?.[1]?.replace('♭','b').replace('♯','#').replace(/\s+minor$/i,'m');
+  const capo = raw.match(/capo\s*:\s*(\d{1,2}|none|no capo)/i)?.[1];
+  const minor = key?.endsWith('m');
+  const pitch = key ? keyPitch(key[0].toUpperCase() + key.slice(1)) : undefined;
   const fret = capo ? (/^\d/.test(capo) ? Number(capo) : 0) : null;
-  return {title, artist, key:pitch === undefined ? null : keys[pitch], capo:fret !== null && fret <= 11 ? fret : null,
-    chart:raw.replace(/^\s*(?:Artist|Album|Song)\s*:.*$/gim,'')
+  const page = pageChart(raw);
+  return {title, artist, key:pitch === undefined ? null : chromatic[pitch] + (minor ? 'm' : ''), capo:fret !== null && fret <= 11 ? fret : null,
+    page:page !== null, chart:page ?? raw.replace(/^\s*(?:Artist|Album|Song)\s*:.*$/gim,'')
       .replace(/^\s*(?:Sounding\s+)?Key\s*:.*$/gim,'')
       .replace(/^\s*Capo\s*:.*$/gim,'').trim()};
 }
