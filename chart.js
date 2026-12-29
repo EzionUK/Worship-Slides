@@ -108,14 +108,28 @@ export function formatChart(raw) {
 export function chartMetadata(raw) {
   raw = cleanChartText(raw);
   const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim();
+  const artist = raw.match(/^\s*Artist\s*:\s*(.+)$/im)?.[1]?.trim();
   const key = raw.match(/\b(?:sounding\s+)?key\s*:\s*([A-G](?:#|b|♭|♯)?)/i)?.[1]?.replace('♭','b').replace('♯','#');
   const capo = raw.match(/\bcapo\s*:\s*(\d{1,2}|none|no capo)/i)?.[1];
   const pitch = key ? pitches[key[0].toUpperCase() + key.slice(1)] : undefined;
   const fret = capo ? (/^\d/.test(capo) ? Number(capo) : 0) : null;
-  return {title, key:pitch === undefined ? null : keys[pitch], capo:fret !== null && fret <= 11 ? fret : null,
+  return {title, artist, key:pitch === undefined ? null : keys[pitch], capo:fret !== null && fret <= 11 ? fret : null,
     chart:raw.replace(/^\s*(?:Artist|Album|Song)\s*:.*$/gim,'')
       .replace(/^\s*(?:Sounding\s+)?Key\s*:.*$/gim,'')
       .replace(/^\s*Capo\s*:.*$/gim,'').trim()};
+}
+export function songDetailsFromUrl(url) {
+  let parts;
+  try { parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); }
+  catch { return null; }
+  if (!parts.length) return null;
+  const titleCase = text => text.replace(/[-_]+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
+  const slug = parts.at(-1).replace(/[-_](?:chords?|lyrics?)(?:[-_]\d+)?$/i, '').replace(/[-_]\d+$/, '');
+  if (!slug || /^\d+$/.test(slug)) return null;
+  const isUltimateGuitar = /(^|\.)ultimate-guitar\.com$/i.test(url.hostname);
+  const artist = isUltimateGuitar && parts.length >= 3 && parts[0].toLowerCase() === 'tab'
+    ? titleCase(parts[1]) : null;
+  return {title:titleCase(slug), artist};
 }
 // Render inline chord markers above intact lyric lines for the leader.
 export function leader(chart) {
