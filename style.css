@@ -18,3 +18,4 @@
 }
 
 .navigation label{font-size:.88rem;color:var(--muted)}
+.copy-notice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;margin-bottom:14px;border:1px solid #406b60;background:#18352f;border-radius:10px;font-size:.9rem}.copy-notice span{flex:1}
