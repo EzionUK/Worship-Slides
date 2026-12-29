@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=20';
-import * as cloud from './cloud.js?v=20';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=21';
+import * as cloud from './cloud.js?v=21';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -503,6 +503,7 @@ function accountInfo() {
   if (authMode === 'recovery') $('signout').hidden = true;
   $('syncActions').hidden = !user || authMode === 'recovery';
   $('localImport').hidden = !user || authMode === 'recovery';
+  $('aboutCloudRow').hidden = !!user || authMode !== 'signin';
 }
 function localLibrary() {
   try { return JSON.parse(localStorage.getItem('worship-library-v1-local') || 'null')?.doc; }
@@ -519,7 +520,23 @@ $('dismissLocalNotice').onclick = () => {
   if (user) sessionStorage.setItem('dismiss-local-copy-' + user.id, '1');
   updateAccountNotice();
 };
-$('account').onclick = () => {setAuthMode('signin'); accountInfo(); $('auth').showModal();};
+const cloudIntroKey = 'worship-cloud-intro-seen-v1';
+function showSignIn() {
+  setAuthMode('signin'); accountInfo(); $('auth').showModal();
+}
+function showCloudWelcome() { $('cloudWelcome').showModal(); }
+$('account').onclick = () => {
+  let seen = false;
+  try { seen = localStorage.getItem(cloudIntroKey) === '1'; } catch { /* storage unavailable */ }
+  if (cloud.currentUser() || seen || !cloud.configured) showSignIn();
+  else showCloudWelcome();
+};
+$('continueFree').onclick = () => $('cloudWelcome').close();
+$('continueCloud').onclick = () => {
+  try { localStorage.setItem(cloudIntroKey, '1'); } catch { /* storage unavailable */ }
+  $('cloudWelcome').close(); showSignIn();
+};
+$('aboutCloud').onclick = () => { $('auth').close(); showCloudWelcome(); };
 $('emailForm').onsubmit = async e => {
   e.preventDefault();
   if (authBusy) return;
@@ -593,7 +610,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=20').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=21').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
