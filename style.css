@@ -51,3 +51,18 @@
 #authMessage{font-size:.86rem;line-height:1.4;color:#a8dfca}
 #authMessage:empty{display:none}
 #syncActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* Song library search */
+.library-actions{display:flex;align-items:center;gap:5px;flex:none}
+.side-section .section-heading{gap:6px}
+.library-actions #add{padding:.48rem .58rem;white-space:nowrap}
+.search-toggle{display:grid;place-items:center;width:34px;height:34px;padding:7px}
+.search-toggle svg{width:18px;height:18px}
+.search-toggle[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.search-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .22s ease,opacity .18s ease}
+.search-panel.open{grid-template-rows:1fr;opacity:1}
+.search-panel>div{min-height:0;overflow:hidden}
+.search-panel input{display:block}
+#emailForm .primary{background:var(--accent);color:#102b25;border-color:transparent}
+#emailForm .primary:hover{background:#a0dfd0}
+@media(prefers-reduced-motion:reduce){.search-panel{transition:none}}
