@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=17';
-import * as cloud from './cloud.js?v=17';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=18';
+import * as cloud from './cloud.js?v=18';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -435,16 +435,56 @@ document.addEventListener('keydown', e => {
   if (['ArrowRight','ArrowDown',' '].includes(e.key)) {e.preventDefault(); move(1);}
   if (['ArrowLeft','ArrowUp'].includes(e.key)) {e.preventDefault(); move(-1);}
 });
+let authMode = 'signin', authBusy = false;
+function setAuthMode(mode) {
+  authMode = mode;
+  const reset = mode === 'reset', recovery = mode === 'recovery', signup = mode === 'signup';
+  $('authTitle').textContent = recovery ? 'Set your password' : reset ? 'Reset password' :
+    signup ? 'Create account' : 'Welcome back';
+  $('emailLabel').hidden = recovery;
+  $('email').disabled = recovery;
+  $('passwordFields').hidden = reset;
+  $('password').disabled = reset;
+  $('password').required = !reset;
+  $('password').autocomplete = signup || recovery ? 'new-password' : 'current-password';
+  $('password').minLength = signup || recovery ? 8 : 1;
+  $('forgotPassword').hidden = mode !== 'signin';
+  $('emailSubmit').textContent = recovery ? 'Save password' : reset ? 'Send reset email' :
+    signup ? 'Create account' : 'Sign in';
+  $('switchText').textContent = signup ? 'Already have an account?' : 'Don’t have an account?';
+  $('switchAuth').textContent = signup || reset ? 'Sign in' : 'Sign up';
+  $('switchText').hidden = reset;
+  $('switchAuth').hidden = recovery;
+  document.querySelector('.auth-switch').hidden = recovery;
+  document.querySelector('.provider-list').hidden = reset || recovery || signup;
+  $('providerNote').hidden = reset || recovery || signup || !cloud.configured;
+  document.querySelector('.auth-divider').hidden = reset || recovery || signup;
+  $('password').type = 'password'; $('showPassword').textContent = 'Show';
+  $('showPassword').setAttribute('aria-label', 'Show password');
+  $('password').value = '';
+  $('authMessage').textContent = '';
+}
 function accountInfo() {
   const user = cloud.currentUser();
-  $('authInfo').textContent = user ? 'Signed in as ' + user.email :
-    cloud.configured ? 'Sign in to sync your private library across devices.' :
-    'Cloud sign-in is not configured yet. You can use the local studio now.';
-  $('emailForm').hidden = !!user || !cloud.configured;
-  $('google').hidden = !!user || !cloud.configured;
+  if (user && authMode !== 'recovery') $('authTitle').textContent = 'Account';
+  $('authInfo').textContent = authMode === 'recovery' ? 'Choose a new password to finish recovery.' :
+    user ? 'Signed in as ' + user.email : !cloud.configured ?
+    'Cloud sign-in is not configured yet. You can use the local studio now.' :
+    authMode === 'signup' ? 'Create an account to sync your private library.' :
+    authMode === 'reset' ? 'Enter your account email to request a reset link.' :
+    'Sign in to sync your private library across devices.';
+  $('signInOptions').hidden = !cloud.configured || (!!user && authMode !== 'recovery');
+  document.querySelectorAll('[data-provider]').forEach(b => {
+    b.disabled = !cloud.providerAvailable(b.dataset.provider);
+    b.title = b.disabled ? 'This provider is not configured yet' : '';
+  });
+  const unavailable = ['azure','apple'].filter(p => !cloud.providerAvailable(p));
+  $('providerNote').textContent = unavailable.length ? 'Some sign-in providers are not available yet.' : '';
+  $('providerNote').hidden = !unavailable.length || authMode !== 'signin';
   $('signout').hidden = !user;
-  $('syncActions').hidden = !user;
-  $('localImport').hidden = !user;
+  if (authMode === 'recovery') $('signout').hidden = true;
+  $('syncActions').hidden = !user || authMode === 'recovery';
+  $('localImport').hidden = !user || authMode === 'recovery';
 }
 function localLibrary() {
   try { return JSON.parse(localStorage.getItem('worship-library-v1-local') || 'null')?.doc; }
@@ -461,13 +501,41 @@ $('dismissLocalNotice').onclick = () => {
   if (user) sessionStorage.setItem('dismiss-local-copy-' + user.id, '1');
   updateAccountNotice();
 };
-$('account').onclick = () => {accountInfo(); $('authMessage').textContent = ''; $('auth').showModal();};
+$('account').onclick = () => {setAuthMode('signin'); accountInfo(); $('auth').showModal();};
 $('emailForm').onsubmit = async e => {
   e.preventDefault();
-  try {await cloud.emailLink($('email').value.trim()); $('authMessage').textContent = 'Check your email for the sign-in link.';}
-  catch (err) {$('authMessage').textContent = err.message;}
+  if (authBusy) return;
+  authBusy = true; $('emailSubmit').disabled = true; $('authMessage').textContent = 'Please wait…';
+  const email = $('email').value.trim(), password = $('password').value;
+  try {
+    if (authMode === 'reset') {
+      await cloud.resetPassword(email);
+      $('authMessage').textContent = 'If this email has an account, check your inbox for a reset link.';
+    } else if (authMode === 'recovery') {
+      await cloud.updatePassword(password); setAuthMode('signin'); accountInfo(); $('auth').close();
+      notify('Password updated.');
+    } else {
+      const user = authMode === 'signup' ? await cloud.signUp(email, password) :
+        await cloud.passwordLogin(email, password);
+      if (!user) $('authMessage').textContent = 'Check your email to confirm your account, then sign in.';
+      else {
+        setAuthMode('signin'); await openScope(user); accountInfo(); $('auth').close();
+        notify('Signed in. Check the cloud sync status.');
+      }
+    }
+  } catch (err) {$('authMessage').textContent = err.message;}
+  finally {authBusy = false; $('emailSubmit').disabled = false; $('password').value = '';}
 };
-$('google').onclick = () => cloud.googleLogin();
+$('switchAuth').onclick = () => {setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); accountInfo();};
+$('forgotPassword').onclick = () => {setAuthMode('reset'); accountInfo();};
+$('showPassword').onclick = () => {
+  const show = $('password').type === 'password';
+  $('password').type = show ? 'text' : 'password'; $('showPassword').textContent = show ? 'Hide' : 'Show';
+  $('showPassword').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+};
+document.querySelectorAll('[data-provider]').forEach(b => b.onclick = () => {
+  try {cloud.providerLogin(b.dataset.provider);} catch (err) {$('authMessage').textContent = err.message;}
+});
 $('signout').onclick = async () => {
   if (syncing) {$('authMessage').textContent = 'Wait for the current sync to finish.'; return;}
   try {await cloud.signOut();} catch { /* local session cleared */ }
@@ -497,14 +565,17 @@ $('localImport').onclick = $('copyLocalNotice').onclick = () => {
   changed(); if ($('auth').open) $('auth').close(); notify('Local songs copied. Check the sync status.');
 };
 async function start() {
-  try {const user = await cloud.initialise(); await openScope(user);}
+  try {
+    const user = await cloud.initialise(); await openScope(user);
+    if (user && cloud.recovering) {setAuthMode('recovery'); accountInfo(); $('auth').showModal();}
+  }
   catch (err) {
     await openScope(null); accountInfo();
     $('authMessage').textContent = 'Sign-in failed: ' + err.message + ' Request a fresh link.';
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
