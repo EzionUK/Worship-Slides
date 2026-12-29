@@ -1,4 +1,4 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, leader} from './chart.js';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js';
 import * as cloud from './cloud.js';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
@@ -92,7 +92,9 @@ function renderLists() {
   for (const s of filtered) {
     const row = el('div','row' + (s.id === selected ? ' active' : ''));
     const choose = button('', 'Select ' + s.title, () => pick(s.id), 'choose');
-    choose.append(el('strong','',s.title), el('small','',s.key + ' · Capo ' + s.capo));
+    choose.append(el('strong','',s.title));
+    if (s.artist) choose.append(el('small','',s.artist));
+    choose.append(el('small','',s.key + ' · Capo ' + s.capo));
     row.append(choose, button('＋','Add to setlist', () => { doc.setlist.push(s.id); changed(); notify('Added to setlist'); }),
       button('✎','Edit song', () => openEditor(s)), button('×','Delete song', () => {
         if (!confirm('Delete ' + s.title + ' and its setlist entries?')) return;
@@ -209,6 +211,7 @@ for (let i=0;i<=11;i++) $('capo').append(new Option(i ? 'Fret ' + i : 'No capo',
 function openEditor(s=null) {
   editing = s?.id || null; $('editTitle').textContent = s ? 'Edit Song' : 'Add Song';
   $('songTitle').value = s?.title || ''; $('chart').value = s?.chart || '';
+  $('songArtist').value = s?.artist || '';
   $('sourceUrl').value = s?.sourceUrl || ''; updateSourceLink();
   $('key').value = s?.key || ''; $('capo').value = String(s?.capo || 0);
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
@@ -230,15 +233,15 @@ $('sourceUrl').addEventListener('input', updateSourceLink);
 $('useSource').onclick = () => {
   const url = sourceLink();
   if (!url) { notify('Enter a valid HTTPS song page URL first.'); return; }
-  let slug;
-  try { slug = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || ''); }
-  catch { notify('This URL does not contain a readable song title.'); return; }
-  slug = slug.replace(/[-_](?:chords?|lyrics?)(?:[-_]\d+)?$/i, '')
-    .replace(/[-_]\d+$/, '').replace(/[-_]+/g, ' ').trim();
-  if (!slug || /^\d+$/.test(slug)) { notify('Enter the song title manually.'); return; }
-  if ($('songTitle').value && !confirm('Replace the current title with the title from this URL?')) return;
-  $('songTitle').value = slug.replace(/\b\w/g, c => c.toUpperCase());
-  notify('Title suggested from URL. Check it before saving.');
+  const details = songDetailsFromUrl(url);
+  if (!details) { notify('Enter the song title and artist manually.'); return; }
+  if (($('songTitle').value && $('songTitle').value !== details.title ||
+      details.artist && $('songArtist').value && $('songArtist').value !== details.artist) &&
+      !confirm('Replace the current song details with those from this URL?')) return;
+  $('songTitle').value = details.title;
+  if (details.artist) $('songArtist').value = details.artist;
+  notify(details.artist ? 'Title and artist suggested. Check them before saving.' :
+    'Title suggested. This URL does not identify an artist; enter it manually.');
 };
 function retune() {
   if (!$('key').value) return;
@@ -255,6 +258,7 @@ $('chart').addEventListener('paste', e => {
   e.preventDefault();
   const parsed = chartMetadata(raw);
   if (parsed.title && !$('songTitle').value) $('songTitle').value = parsed.title;
+  if (parsed.artist && !$('songArtist').value) $('songArtist').value = parsed.artist;
   if (parsed.capo !== null) $('capo').value = String(parsed.capo);
   const inferred = parsed.key ? null : inferShapeKey(parsed.chart);
   const sourceKey = parsed.key || (inferred ? soundingKey(inferred, $('capo').value) : null);
@@ -270,7 +274,7 @@ $('editForm').onsubmit = e => {
   const source = sourceLink();
   if ($('sourceUrl').value.trim() && !source) {notify('Use a valid HTTPS source URL.'); return;}
   const old = doc.songs.find(s => s.id === editing);
-  const s = {...old, id:editing || crypto.randomUUID(), title, chart, key:$('key').value, capo:Number($('capo').value), sourceUrl:source?.href || null};
+  const s = {...old, id:editing || crypto.randomUUID(), title, artist:$('songArtist').value.trim(), chart, key:$('key').value, capo:Number($('capo').value), sourceUrl:source?.href || null};
   if (old) doc.songs = doc.songs.map(x => x.id === editing ? s : x); else doc.songs.push(s);
   $('editor').close(); selected = s.id; index = 0; changed();
 };
