@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=18';
-import * as cloud from './cloud.js?v=18';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=19';
+import * as cloud from './cloud.js?v=19';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -201,6 +201,24 @@ function move(delta) {
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('blackout').onclick = () => {blackout = !blackout; render();};
 $('search').oninput = renderLists;
+function setSearchOpen(open) {
+  const panel = $('searchPanel'), toggle = $('searchToggle');
+  panel.classList.toggle('open', open);
+  panel.inert = !open;
+  panel.setAttribute('aria-hidden', String(!open));
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Hide song search' : 'Show song search');
+  if (open) requestAnimationFrame(() => $('search').focus({preventScroll:true}));
+  else {
+    $('search').value = '';
+    renderLists();
+    toggle.focus({preventScroll:true});
+  }
+}
+$('searchToggle').onclick = () => setSearchOpen($('searchToggle').getAttribute('aria-expanded') !== 'true');
+$('search').addEventListener('keydown', e => {
+  if (e.key === 'Escape') {e.preventDefault(); setSearchOpen(false);}
+});
 $('audChords').onchange = render; $('continuous').onchange = render;
 $('sidebarToggle').onclick = () => document.querySelector('.shell').classList.toggle('collapsed');
 $('clearSet').onclick = () => {if (doc.setlist.length && confirm('Clear this service setlist?')) {doc.setlist = []; changed();}};
@@ -575,7 +593,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
