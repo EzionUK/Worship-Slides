@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=22';
-import * as cloud from './cloud.js?v=22';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=23';
+import * as cloud from './cloud.js?v=23';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -272,7 +272,6 @@ function retune() {
 }
 $('key').onchange = retune; $('capo').onchange = retune;
 $('add').onclick = () => openEditor();
-$('format').onclick = () => { $('chart').value = formatChart($('chart').value); notify('Slide breaks formatted. Review before saving.'); };
 $('chart').addEventListener('paste', e => {
   const raw = e.clipboardData?.getData('text/plain'); if (!raw) return;
   const parsed = chartMetadata(raw);
@@ -616,7 +615,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=22').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=23').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
