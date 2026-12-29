@@ -253,10 +253,13 @@ $('key').onchange = retune; $('capo').onchange = retune;
 $('add').onclick = () => openEditor();
 $('format').onclick = () => { $('chart').value = formatChart($('chart').value); notify('Slide breaks formatted. Review before saving.'); };
 $('chart').addEventListener('paste', e => {
-  if ($('chart').value.trim()) return;
   const raw = e.clipboardData?.getData('text/plain'); if (!raw) return;
-  e.preventDefault();
   const parsed = chartMetadata(raw);
+  if ($('chart').value.trim() && !parsed.page) return;
+  e.preventDefault();
+  const editor = $('chart');
+  if (editor.value.trim() && !(editor.selectionStart === 0 && editor.selectionEnd === editor.value.length) &&
+      !confirm('Replace the current chart with the song extracted from this page?')) return;
   if (parsed.title && !$('songTitle').value) $('songTitle').value = parsed.title;
   if (parsed.artist && !$('songArtist').value) $('songArtist').value = parsed.artist;
   if (parsed.capo !== null) $('capo').value = String(parsed.capo);
@@ -265,7 +268,8 @@ $('chart').addEventListener('paste', e => {
   if (sourceKey) $('key').value = sourceKey;
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
   $('chart').value = formatChart(parsed.chart);
-  notify(inferred ? 'Starting key estimated as ' + sourceKey + '. Please confirm the key and capo.' :
+  notify(parsed.page ? 'Song extracted from page. Review the key, chords and slide breaks.' :
+    inferred ? 'Starting key estimated as ' + sourceKey + '. Please confirm the key and capo.' :
     parsed.key ? 'Chart formatted using its stated key.' : 'Chart formatted. Select its original sounding key before transposing.');
 });
 $('editForm').onsubmit = e => {
