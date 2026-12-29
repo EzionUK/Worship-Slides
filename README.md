@@ -27,7 +27,7 @@ See [Supabase email authentication](https://supabase.com/docs/guides/auth/auth-e
 
 ## Storage and recovery
 
-Each account has a separate browser cache and cloud document. Changes save locally and then sync when connected. A revision check pauses sync if another device changed the document. Loading the cloud copy replaces unsynced local changes. Retry sync checks the current revision again. The current interface does not expose backup or restore controls.
+Each account has a separate browser cache and cloud document. Changes save locally and then sync when connected. A revision check pauses sync if another device changed the document. Loading the cloud copy replaces unsynced local changes. Retry sync checks the current revision again. Use Export file to download a JSON backup without signing in. Import file merges a backup into the current workspace and preserves existing songs.
 
 Browser caches and session tokens are stored on the device. Use a trusted device and browser profile. Signing out ends the session but retains the account's local cache for recovery. Browser storage can be cleared or evicted. Export backups regularly. Large image collections can exceed browser storage limits.
 
