@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=21';
-import * as cloud from './cloud.js?v=21';
+import {keys, shapeKey, soundingKey, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=22';
+import * as cloud from './cloud.js?v=22';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -175,10 +175,13 @@ function render() {
     if (presenting) {
       leaderArea.scrollTop = previousScroll;
       const current = leaderArea.children[index];
-      if (current && leaderArea.clientHeight) {
-        const item = current.getBoundingClientRect(), area = leaderArea.getBoundingClientRect();
-        if (item.top < area.top) leaderArea.scrollTop -= area.top - item.top;
-        else if (item.bottom > area.bottom) leaderArea.scrollTop += item.bottom - area.bottom;
+      // Reveal the slide in both the leader's scroll area and the page.
+      // The panel may be unbounded on smaller screens.
+      if (current && $('showLeader').checked) {
+        requestAnimationFrame(() => {
+          if (presenting && current.isConnected && !$('leader').parentElement.hidden)
+            current.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+        });
       }
     }
   } else leaderArea.append(el('pre','',leader(parts[index] || '')));
@@ -415,7 +418,10 @@ function applyPanels() {
   $('leader').parentElement.hidden = presenting && !$('showLeader').checked;
   $('upcoming').parentElement.hidden = presenting && !$('showNext').checked;
 }
-for (const id of ['showStage','showLeader','showNext']) $(id).onchange = applyPanels;
+for (const id of ['showStage','showLeader','showNext']) $(id).onchange = () => {
+  applyPanels();
+  if (presenting && id === 'showLeader' && $('showLeader').checked) render();
+};
 function openAudienceWindow() {
   audienceWindow = window.open('./audience.html#' + audienceId, 'worship-audience-' + audienceId, 'popup,width=1100,height=700');
   if (!audienceWindow) notify('Your browser blocked the Audience Window. Allow pop-ups, then select Show Audience Window.');
@@ -610,7 +616,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=21').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=22').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();

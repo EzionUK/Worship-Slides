@@ -85,3 +85,8 @@
 .cloud-welcome-actions{display:flex;gap:9px;flex-wrap:wrap}
 .cloud-welcome-actions button{flex:1;min-height:43px}
 #cloudWelcome .cloud-footnote{font-size:.78rem;margin-bottom:0}
+
+/* Keep presentation controls available while the leader list moves. */
+.presenting .present-tools{position:sticky;top:0;z-index:3;background:#152136}
+.presenting .leader-slide{scroll-margin-block:72px 12px}
+@media(max-width:620px){.presenting .leader-slide{scroll-margin-top:110px}}
