@@ -10,7 +10,7 @@ From the repository root run
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open http://localhost:8765. The local workspace works without cloud credentials. Add a song, enter its source URL if desired, use the link to suggest a title, paste an authorized chart, select the sounding key and capo, and add songs to the service setlist. Paste into an empty chart to format it automatically. Review the estimated chord positions and slide breaks. Changing key or capo transposes the bracketed chords immediately.
+Open http://localhost:8765. The local workspace works without cloud credentials. Add a song, enter its source URL if desired, use the link to suggest a title, paste an authorized chart, select the sounding key and capo, and add songs to the service setlist. Paste into an empty chart to format it automatically. Full copied Ultimate Guitar pages are trimmed to the recognised song sections, excluding navigation, ratings, related tabs and comments. The editor reads the displayed title, artist, key and capo when available. Review the result before saving. Review the estimated chord positions and slide breaks. Changing key or capo transposes the bracketed chords immediately.
 
 Select Present to navigate slides. The Audience Window opens automatically. Share that window in Zoom. Allow pop-ups if your browser asks. The audience window requires a browser supporting BroadcastChannel and must remain on the same origin. Arrow keys navigate. Continuous scroll lets the leader select a slide directly.
 
