@@ -3,7 +3,10 @@ const config = window.WORSHIP_CONFIG || {};
 const url = (config.supabaseUrl || '').replace(/\/$/, '');
 const key = config.supabaseAnonKey || '';
 export const configured = Boolean(url && key);
+export const providerAvailable = provider => configured &&
+  (config.authProviders || ['google']).includes(provider);
 const sessionKey = 'worship-web-session-v1';
+export let recovering = false;
 let session = null;
 try { session = JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { /* invalid cache */ }
 function store(value) {
@@ -35,6 +38,7 @@ export async function initialise() {
     throw new Error('This link uses a different sign-in flow. Request a new link from Worship Slides.');
   }
   if (params.has('access_token') && params.has('refresh_token')) {
+    recovering = params.get('type') === 'recovery';
     const token = params.get('access_token');
     // Remove credentials from the address bar before making network requests.
     history.replaceState(null, '', location.pathname);
@@ -55,13 +59,41 @@ async function accessToken() {
   }
   return session.access_token;
 }
-export async function emailLink(email) {
-  await request('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method:'POST', body:JSON.stringify({
-    email, create_user:true
-  })});
+const returnUrl = () => location.origin + location.pathname;
+function acceptSession(data) {
+  if (!data?.access_token || !data?.refresh_token || !data?.user) return null;
+  store({...data, expires_at:data.expires_at || Math.floor(Date.now()/1000) + data.expires_in});
+  return data.user;
 }
-export function googleLogin() {
-  location.assign(url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname));
+export async function passwordLogin(email, password) {
+  const data = await request('/auth/v1/token?grant_type=password', {
+    method:'POST', body:JSON.stringify({email, password})
+  });
+  const user = acceptSession(data);
+  if (!user) throw new Error('Sign-in did not return a session.');
+  return user;
+}
+export async function signUp(email, password) {
+  const data = await request('/auth/v1/signup?redirect_to=' + encodeURIComponent(returnUrl()), {
+    method:'POST', body:JSON.stringify({email, password})
+  });
+  return acceptSession(data);
+}
+export async function resetPassword(email) {
+  const redirect = returnUrl();
+  await request('/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect), {
+    method:'POST', body:JSON.stringify({email})
+  });
+}
+export async function updatePassword(password) {
+  await request('/auth/v1/user', {method:'PUT', body:JSON.stringify({password})}, await accessToken());
+}
+export function providerLogin(provider) {
+  if (!['google','azure','apple'].includes(provider) || !providerAvailable(provider))
+    throw new Error('This provider has not been configured.');
+  const scopes = provider === 'azure' ? '&scopes=email' : '';
+  location.assign(url + '/auth/v1/authorize?provider=' + provider +
+    '&redirect_to=' + encodeURIComponent(returnUrl()) + scopes);
 }
 export async function signOut() {
   try { if (session) await request('/auth/v1/logout', {method:'POST'}, await accessToken()); }
