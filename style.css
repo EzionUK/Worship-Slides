@@ -95,3 +95,8 @@
 @media(max-width:440px){.key-fields{gap:7px}.key-fields select{padding:.5rem .3rem}}
 
 .brand-logo{display:block;width:48px;height:48px;object-fit:contain;flex:none}
+
+.sort-toggle{font-size:.75rem;font-weight:700;padding:0;white-space:nowrap}
+.sort-toggle[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.sidebar .set-section{flex:1.35}
+@media(max-width:620px){.sidebar .side-section{max-height:18vh}.sidebar .set-section{max-height:25vh}}

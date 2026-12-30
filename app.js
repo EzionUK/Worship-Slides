@@ -1,6 +1,6 @@
-import {exportSlides} from './slide-export.js?v=36';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=36';
-import * as cloud from './cloud.js?v=36';
+import {exportSlides} from './slide-export.js?v=37';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=37';
+import * as cloud from './cloud.js?v=37';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -88,10 +88,25 @@ function button(label, title, fn, cls='icon') {
 function songKeyLabel(s) {
   return s.key + ' (' + shapeKey(s.key, s.capo) + ') · Capo ' + s.capo;
 }
+let alphabetical = false;
+try { alphabetical = localStorage.getItem('worship-library-alphabetical') === '1'; } catch { /* storage unavailable */ }
+const titleOrder = new Intl.Collator(undefined, {sensitivity:'base', numeric:true});
+function updateLibrarySort() {
+  $('sortLibrary').setAttribute('aria-pressed', String(alphabetical));
+  $('sortLibrary').title = alphabetical ? 'Restore library order' : 'Arrange songs alphabetically';
+  $('sortLibrary').setAttribute('aria-label', $('sortLibrary').title);
+}
+$('sortLibrary').onclick = () => {
+  alphabetical = !alphabetical;
+  try { localStorage.setItem('worship-library-alphabetical', alphabetical ? '1' : '0'); } catch { /* storage unavailable */ }
+  updateLibrarySort(); renderLists();
+};
+updateLibrarySort();
 function renderLists() {
   const list = $('songs'); list.replaceChildren();
   const query = $('search').value.toLowerCase();
   const filtered = doc.songs.filter(s => s.title.toLowerCase().includes(query));
+  if (alphabetical) filtered.sort((a,b) => titleOrder.compare(a.title,b.title));
   if (!filtered.length) list.append(el('p','muted', query ? 'No matching songs.' : 'Add your first song to begin.'));
   for (const s of filtered) {
     const row = el('div','row' + (s.id === selected ? ' active' : ''));
@@ -672,7 +687,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=36').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=37').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
