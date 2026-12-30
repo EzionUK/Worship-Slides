@@ -1,6 +1,6 @@
-import {exportSlides} from './slide-export.js?v=39';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=39';
-import * as cloud from './cloud.js?v=39';
+import {exportSlides} from './slide-export.js?v=40';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=40';
+import * as cloud from './cloud.js?v=40';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -190,6 +190,7 @@ function render() {
   renderLists();
   const s = song(), parts = currentSlides(); index = Math.max(0, Math.min(index, parts.length-1));
   $('title').textContent = presenting ? 'Presenting' : (s?.title || 'Studio');
+  $('editCurrent').hidden = !s || presenting;
   $('counter').textContent = parts.length ? 'Slide ' + (index+1) + ' of ' + parts.length : 'No slide selected';
   $('prev').disabled = !parts.length || (index === 0 && !(presenting && servicePosition > 0));
   $('next').disabled = !parts.length || (index >= parts.length-1 && !(presenting && servicePosition >= 0 && servicePosition < doc.setlist.length-1));
@@ -312,6 +313,7 @@ $('shape').onchange = () => {
   applyShape(next);
 };
 $('add').onclick = () => openEditor();
+$('editCurrent').onclick = () => { const current = song(); if (current && !presenting) openEditor(current); };
 $('chart').addEventListener('paste', e => {
   const raw = e.clipboardData?.getData('text/plain'); if (!raw) return;
   const parsed = chartMetadata(raw);
@@ -696,7 +698,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=39').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=40').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();

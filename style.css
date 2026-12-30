@@ -100,3 +100,8 @@
 .sort-toggle[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .sidebar .set-section{flex:1.35}
 @media(max-width:620px){.sidebar .side-section{max-height:18vh}.sidebar .set-section{max-height:25vh}}
+
+.title-line{display:flex;align-items:center;gap:8px;min-width:0}
+.title-line h1{overflow-wrap:anywhere;min-width:0}
+.title-edit{display:grid;place-items:center;width:34px;height:34px;padding:7px;flex:none}
+.title-edit svg{width:18px;height:18px}
