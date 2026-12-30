@@ -143,7 +143,12 @@ export function chartMetadata(raw) {
   const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[1]?.trim();
   const artist = raw.match(/^\s*Artist\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[2]?.trim() || linkedArtist?.[1]?.trim();
   const key = raw.match(/(?:\b|(?<=[A-G]))(?:sounding[ \t]+)?key[ \t]*:[ \t]*([A-G](?:#|b|♭|♯)?(?:m(?!aj)|[ \t]+minor)?)/i)?.[1]?.replace('♭','b').replace('♯','#').replace(/[ \t]+minor$/i,'m');
-  const capo = raw.match(/capo[ \t]*:[ \t]*(?:fret[ \t]*)?(\d{1,2}|none|no capo)/i)?.[1];
+  // Some pages show an empty toolbar field followed by a separate
+  // "CAPO 3 (Key: Bb)" instruction above the chart.
+  const metadata = raw.split('\n');
+  const section = metadata.findIndex(line => sectionHeading.test(line));
+  const header = section < 0 ? raw : metadata.slice(0, section).join('\n');
+  const capo = header.match(/capo[ \t]*(?::[ \t]*|[ \t]+)(?:on[ \t]+)?(?:fret[ \t]*)?(\d{1,2}|none|no capo)/i)?.[1];
   const minor = key?.endsWith('m');
   const pitch = key ? keyPitch(key[0].toUpperCase() + key.slice(1)) : undefined;
   const fret = capo ? (/^\d/.test(capo) ? Number(capo) : 0) : null;
