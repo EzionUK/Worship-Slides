@@ -1,6 +1,6 @@
-import {exportSlides} from './slide-export.js?v=38';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=38';
-import * as cloud from './cloud.js?v=38';
+import {exportSlides} from './slide-export.js?v=39';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=39';
+import * as cloud from './cloud.js?v=39';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -136,9 +136,18 @@ function renderLists() {
     };
     const choose = button('', 'Select setlist item', () => pick(id, 0, i), 'choose');
     choose.append(el('strong','', (i+1) + '. ' + s.title), el('small','',songKeyLabel(s)));
-    row.append(choose, button('↑','Move up', () => {
-      if (i) { [doc.setlist[i-1], doc.setlist[i]] = [doc.setlist[i], doc.setlist[i-1]]; changed(); }
-    }), button('×','Remove from setlist', () => {doc.setlist.splice(i,1); changed();}));
+    const moveItem = (from, to) => {
+      if (to < 0 || to >= doc.setlist.length) return;
+      [doc.setlist[from], doc.setlist[to]] = [doc.setlist[to], doc.setlist[from]];
+      if (servicePosition === from) servicePosition = to;
+      else if (servicePosition === to) servicePosition = from;
+      changed();
+    };
+    const up = button('↑','Move up', () => moveItem(i, i-1));
+    const down = button('↓','Move down', () => moveItem(i, i+1));
+    up.disabled = i === 0;
+    down.disabled = i === doc.setlist.length-1;
+    row.append(choose, up, down, button('×','Remove from setlist', () => {doc.setlist.splice(i,1); changed();}));
     set.append(row);
   });
 }
@@ -687,7 +696,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=38').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=39').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
