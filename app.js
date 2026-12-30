@@ -1,10 +1,10 @@
-import {exportSlides} from './slide-export.js?v=40';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=40';
-import * as cloud from './cloud.js?v=40';
+import {exportSlides} from './slide-export.js?v=41';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=41';
+import * as cloud from './cloud.js?v=41';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
-let selected = null, index = 0, blackout = false, presenting = false, editing = null, editShape = null;
+let selected = null, index = 0, blackout = false, presenting = false, editing = null, editShape = null, originalTuning = null, lastTuning = null;
 let servicePosition = -1;
 let audienceWindow = null, studioContinuous = false;
 let timer, syncTimer, syncing = false, generation = 0, conflict = false;
@@ -262,6 +262,21 @@ for (const k of keys) {
   $('shape').append(new Option(k, k));
 }
 for (let i=0;i<=11;i++) $('capo').append(new Option(i ? 'Fret ' + i : 'No capo', String(i)));
+function currentTuning() {
+  const key = $('key').value;
+  return keys.includes(key) ? {key, capo:Number($('capo').value)} : null;
+}
+function updateResetKey() {
+  const now = currentTuning();
+  $('resetKey').disabled = !originalTuning || (now?.key === originalTuning.key && now?.capo === originalTuning.capo);
+  $('originalKeyInfo').textContent = originalTuning ? 'Original: ' + originalTuning.key + ' · Capo ' + originalTuning.capo : '';
+}
+function beforeRetune() {
+  if (!originalTuning && lastTuning && $('chart').value.trim()) originalTuning = {...lastTuning};
+}
+function afterRetune() {
+  lastTuning = currentTuning(); updateResetKey();
+}
 function openEditor(s=null) {
   editing = s?.id || null; $('editTitle').textContent = s ? 'Edit Song' : 'Add Song';
   $('songTitle').value = s?.title || ''; $('chart').value = s?.chart || '';
@@ -270,6 +285,9 @@ function openEditor(s=null) {
   $('key').value = s?.key || ''; $('capo').value = String(s?.capo || 0);
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
   $('shape').value = editShape || '';
+  originalTuning = s && keys.includes(s.originalKey) && Number.isInteger(s.originalCapo) && s.originalCapo >= 0 && s.originalCapo <= 11
+    ? {key:s.originalKey, capo:s.originalCapo} : currentTuning();
+  lastTuning = currentTuning(); updateResetKey();
   $('editor').showModal();
 }
 function sourceLink() {
@@ -304,13 +322,24 @@ function applyShape(next) {
   $('shape').value = next || '';
 }
 function retune() {
+  beforeRetune();
   applyShape($('key').value ? shapeKey($('key').value, $('capo').value) : '');
+  afterRetune();
 }
 $('key').onchange = retune; $('capo').onchange = retune;
 $('shape').onchange = () => {
+  beforeRetune();
   const next = $('shape').value;
   if (next) $('key').value = soundingKey(next, $('capo').value);
   applyShape(next);
+  afterRetune();
+};
+$('resetKey').onclick = () => {
+  if (!originalTuning) return;
+  $('key').value = originalTuning.key;
+  $('capo').value = String(originalTuning.capo);
+  applyShape(shapeKey(originalTuning.key, originalTuning.capo));
+  afterRetune();
 };
 $('add').onclick = () => openEditor();
 $('editCurrent').onclick = () => { const current = song(); if (current && !presenting) openEditor(current); };
@@ -342,6 +371,7 @@ $('chart').addEventListener('paste', e => {
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
   $('shape').value = editShape || '';
   $('chart').value = formatChart(parsed.chart);
+  originalTuning = currentTuning(); lastTuning = currentTuning(); updateResetKey();
   notify(estimatedCapo !== null && estimatedCapo > 0 ?
     'Capo estimated at fret ' + estimatedCapo + ' from ' + parsed.key + ' and ' + inferred + ' chord shapes. Please confirm.' :
     parsed.page ? 'Song extracted from page. Review the key, chords and slide breaks.' :
@@ -354,7 +384,7 @@ $('editForm').onsubmit = e => {
   const source = sourceLink();
   if ($('sourceUrl').value.trim() && !source) {notify('Use a valid HTTPS source URL.'); return;}
   const old = doc.songs.find(s => s.id === editing);
-  const s = {...old, id:editing || crypto.randomUUID(), title, artist:$('songArtist').value.trim(), chart, key:$('key').value, capo:Number($('capo').value), sourceUrl:source?.href || null};
+  const s = {...old, id:editing || crypto.randomUUID(), title, artist:$('songArtist').value.trim(), chart, key:$('key').value, capo:Number($('capo').value), originalKey:originalTuning?.key || $('key').value, originalCapo:originalTuning?.capo ?? Number($('capo').value), sourceUrl:source?.href || null};
   if (old) doc.songs = doc.songs.map(x => x.id === editing ? s : x); else doc.songs.push(s);
   $('editor').close(); selected = s.id; index = 0; changed();
 };
@@ -698,7 +728,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=40').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=41').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
