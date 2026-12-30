@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=25';
-import * as cloud from './cloud.js?v=25';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=26';
+import * as cloud from './cloud.js?v=26';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -227,7 +227,11 @@ $('sidebarToggle').onclick = () => document.querySelector('.shell').classList.to
 $('clearSet').onclick = () => {if (doc.setlist.length && confirm('Clear this service setlist?')) {doc.setlist = []; changed();}};
 new ResizeObserver(fitStage).observe($('stage'));
 $('key').append(new Option('Select key', ''));
-for (const k of keys) $('key').append(new Option(k, k));
+$('shape').append(new Option('Select shape key', ''));
+for (const k of keys) {
+  $('key').append(new Option(k, k));
+  $('shape').append(new Option(k, k));
+}
 for (let i=0;i<=11;i++) $('capo').append(new Option(i ? 'Fret ' + i : 'No capo', String(i)));
 function openEditor(s=null) {
   editing = s?.id || null; $('editTitle').textContent = s ? 'Edit Song' : 'Add Song';
@@ -236,6 +240,7 @@ function openEditor(s=null) {
   $('sourceUrl').value = s?.sourceUrl || ''; updateSourceLink();
   $('key').value = s?.key || ''; $('capo').value = String(s?.capo || 0);
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
+  $('shape').value = editShape || '';
   $('editor').showModal();
 }
 function sourceLink() {
@@ -264,13 +269,20 @@ $('useSource').onclick = () => {
   notify(details.artist ? 'Title and artist suggested. Check them before saving.' :
     'Title suggested. This URL does not identify an artist; enter it manually.');
 };
+function applyShape(next) {
+  if (editShape && next) $('chart').value = transpose($('chart').value, editShape, next);
+  editShape = next || null;
+  $('shape').value = next || '';
+}
 function retune() {
-  if (!$('key').value) return;
-  const next = shapeKey($('key').value, $('capo').value);
-  if (editShape) $('chart').value = transpose($('chart').value, editShape, next);
-  editShape = next;
+  applyShape($('key').value ? shapeKey($('key').value, $('capo').value) : '');
 }
 $('key').onchange = retune; $('capo').onchange = retune;
+$('shape').onchange = () => {
+  const next = $('shape').value;
+  if (next) $('key').value = soundingKey(next, $('capo').value);
+  applyShape(next);
+};
 $('add').onclick = () => openEditor();
 $('chart').addEventListener('paste', e => {
   const raw = e.clipboardData?.getData('text/plain'); if (!raw) return;
@@ -290,6 +302,7 @@ $('chart').addEventListener('paste', e => {
   const sourceKey = parsed.key || (inferred ? soundingKey(inferred, $('capo').value) : null);
   if (sourceKey) $('key').value = sourceKey;
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
+  $('shape').value = editShape || '';
   $('chart').value = formatChart(parsed.chart);
   notify(estimatedCapo !== null && estimatedCapo > 0 ?
     'Capo estimated at fret ' + estimatedCapo + ' from ' + parsed.key + ' and ' + inferred + ' chord shapes. Please confirm.' :
@@ -620,7 +633,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=25').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=26').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();

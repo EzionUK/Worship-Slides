@@ -90,3 +90,6 @@
 .presenting .present-tools{position:sticky;top:0;z-index:3;background:#152136}
 .presenting .leader-slide{scroll-margin-block:72px 12px}
 @media(max-width:620px){.presenting .leader-slide{scroll-margin-top:110px}}
+
+.key-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:440px){.key-fields{gap:7px}.key-fields select{padding:.5rem .3rem}}
