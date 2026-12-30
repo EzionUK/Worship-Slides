@@ -114,8 +114,8 @@ function renderLists() {
     choose.append(el('strong','',s.title));
     if (s.artist) choose.append(el('small','',s.artist));
     choose.append(el('small','',songKeyLabel(s)));
-    row.append(choose, button('＋','Add to setlist', () => { doc.setlist.push(s.id); changed(); notify('Added to setlist'); }),
-      button('✎','Edit song', () => openEditor(s)), button('×','Delete song', () => {
+    row.append(choose, button('✎','Edit song', () => openEditor(s)),
+      button('＋','Add to setlist', () => { doc.setlist.push(s.id); changed(); notify('Added to setlist'); }), button('×','Delete song', () => {
         if (!confirm('Delete ' + s.title + ' and its setlist entries?')) return;
         doc.songs = doc.songs.filter(x => x.id !== s.id); doc.setlist = doc.setlist.filter(id => id !== s.id);
         if (selected === s.id) selected = null; changed();
@@ -724,7 +724,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=47').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=48').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
