@@ -1,5 +1,5 @@
-const CACHE = 'worship-studio-v35';
-const FILES = ['./','./index.html','./worship-slides-logo.png?v=35','./style.css?v=35','./config.js','./app.js?v=35','./chart.js?v=35','./slide-export.js?v=35','./cloud.js?v=35','./audience.html','./audience.js'];
+const CACHE = 'worship-studio-v36';
+const FILES = ['./','./index.html','./worship-slides-logo.png?v=36','./style.css?v=36','./config.js','./app.js?v=36','./chart.js?v=36','./slide-export.js?v=36','./cloud.js?v=36','./audience.html','./audience.js'];
 self.addEventListener('install', event => {event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));});
 self.addEventListener('activate', event => {event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('worship-studio-') && k !== CACHE).map(k => caches.delete(k)))));});
 self.addEventListener('fetch', event => {

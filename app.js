@@ -1,6 +1,6 @@
-import {exportSlides} from './slide-export.js?v=35';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=35';
-import * as cloud from './cloud.js?v=35';
+import {exportSlides} from './slide-export.js?v=36';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=36';
+import * as cloud from './cloud.js?v=36';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -348,14 +348,14 @@ document.querySelectorAll('[data-slide-export]').forEach(button => button.onclic
 });
 $('slideExportForm').onsubmit = async e => {
   e.preventDefault();
-  const scope = $('exportScope').value, format = $('exportFormat').value, items = slidesForExport(scope);
+  const scope = $('exportScope').value, items = slidesForExport(scope);
   if (!items.length) { $('slideExportStatus').textContent = 'Select a song or add songs to the service setlist first.'; return; }
   $('downloadSlides').disabled = true; $('slideExportStatus').textContent = 'Preparing slides…';
   try {
-    const blob = await exportSlides(items, format);
+    const blob = await exportSlides(items);
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     const name = scope === 'song' ? song()?.title || 'song' : 'service-setlist';
-    link.href = url; link.download = name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.' + format;
+    link.href = url; link.download = name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.pdf';
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     $('slideExportDialog').close(); notify('Audience slides downloaded.');
   } catch (error) { $('slideExportStatus').textContent = error.message || 'Could not export slides.'; }
@@ -672,7 +672,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=35').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=36').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
