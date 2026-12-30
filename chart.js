@@ -44,7 +44,15 @@ function cleanChartText(raw) {
     .replace(/\*\*([^*\n]+)\*\*/g, '$1')
     .replace(/\r/g, '');
 }
-const sectionHeading = /^\s*\[(?:verse|chorus|pre[ -]?chorus|bridge|intro|outro|tag|interlude|instrumental|refrain|ending)(?:\s+\d+)?\]\s*$/i;
+const sectionHeading = /^\s*\[(?:verse|chorus|pre[ -]?chorus|bridge|intro|outro|tag|interlude|instrumental|refrain|end|ending)(?:\s+\d+)?\]\s*$/i;
+// Recognise standalone section labels without changing lyric lines or chord markers.
+export function normalizeSectionHeadings(raw) {
+  return raw.replace(/^(\s*?)(intro|verse|pre[ -]?chorus|chorus|interlude|tag|bridge|end|ending|outro|instrumental|refrain)([ \t]+\d+)?[ \t]*:?[ \t]*$/gim,
+    (_, indent, name, number = '') => {
+      const title = name.toLowerCase().replace(/^pre[ -]?chorus$/, 'pre-chorus');
+      return indent + '[' + title.replace(/(^|-)([a-z])/g, (_, separator, letter) => separator + letter.toUpperCase()) + number + ']';
+    });
+}
 // Only trim page furniture when there is evidence this is a copied web page.
 // Ordinary charts, including their intentional spacing and repetitions, stay intact.
 function pageChart(raw) {
@@ -104,7 +112,7 @@ export function inferShapeKey(raw) {
     ? chromatic[best.root] + (best.mode === 'minor' ? 'm' : '') : null;
 }
 export function formatChart(raw) {
-  const decoded = cleanChartText(raw);
+  const decoded = normalizeSectionHeadings(cleanChartText(raw));
   const lines = decoded.split('\n'), normalized = [];
   for (let i=0;i<lines.length;i++) {
     const row = chordRow(lines[i]);
@@ -127,7 +135,7 @@ export function formatChart(raw) {
   const flush = () => { if (group.length) output.push(group.join('\n')); group = []; count = 0; };
   for (const line of normalized) {
     if (!line) {flush(); continue;}
-    if (/^\[(?:verse|chorus|pre.?chorus|bridge|intro|outro|tag|interlude|instrumental)(?:\s+\d+)?\]$/i.test(line)) {
+    if (sectionHeading.test(line)) {
       flush(); group.push(line); continue;
     }
     const onlyChords = !!chordRow(line);
@@ -138,7 +146,7 @@ export function formatChart(raw) {
 }
 export function chartMetadata(raw) {
   const linkedArtist = raw.match(/^\s*(?:#{1,6}\s*)?\[([^\]]+)\]\(https?:\/\/[^\s)]+\/artist\/[^\s)]+\)\s*$/im);
-  raw = cleanChartText(raw);
+  raw = normalizeSectionHeadings(cleanChartText(raw));
   const ugTitle = raw.match(/^\s*(.+?)\s+Chords by\s+(.+?)\s*$/im);
   const title = raw.match(/^\s*Song\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[1]?.trim();
   const artist = raw.match(/^\s*Artist\s*:\s*(.+)$/im)?.[1]?.trim() || ugTitle?.[2]?.trim() || linkedArtist?.[1]?.trim();

@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=28';
-import * as cloud from './cloud.js?v=28';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=29';
+import * as cloud from './cloud.js?v=29';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -290,7 +290,15 @@ $('add').onclick = () => openEditor();
 $('chart').addEventListener('paste', e => {
   const raw = e.clipboardData?.getData('text/plain'); if (!raw) return;
   const parsed = chartMetadata(raw);
-  if ($('chart').value.trim() && !parsed.page) return;
+  if ($('chart').value.trim() && !parsed.page) {
+    const normalized = normalizeSectionHeadings(raw);
+    if (normalized !== raw) {
+      e.preventDefault();
+      const editor = $('chart');
+      editor.setRangeText(normalized, editor.selectionStart, editor.selectionEnd, 'end');
+    }
+    return;
+  }
   e.preventDefault();
   const editor = $('chart');
   if (editor.value.trim() && !(editor.selectionStart === 0 && editor.selectionEnd === editor.value.length) &&
@@ -643,7 +651,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=28').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=29').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
