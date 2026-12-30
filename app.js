@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=26';
-import * as cloud from './cloud.js?v=26';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=27';
+import * as cloud from './cloud.js?v=27';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -84,6 +84,9 @@ function el(tag, cls, text) {
 function button(label, title, fn, cls='icon') {
   const b = el('button', cls, label); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b;
 }
+function songKeyLabel(s) {
+  return s.key + ' (' + shapeKey(s.key, s.capo) + ') · Capo ' + s.capo;
+}
 function renderLists() {
   const list = $('songs'); list.replaceChildren();
   const query = $('search').value.toLowerCase();
@@ -94,7 +97,7 @@ function renderLists() {
     const choose = button('', 'Select ' + s.title, () => pick(s.id), 'choose');
     choose.append(el('strong','',s.title));
     if (s.artist) choose.append(el('small','',s.artist));
-    choose.append(el('small','',s.key + ' · Capo ' + s.capo));
+    choose.append(el('small','',songKeyLabel(s)));
     row.append(choose, button('＋','Add to setlist', () => { doc.setlist.push(s.id); changed(); notify('Added to setlist'); }),
       button('✎','Edit song', () => openEditor(s)), button('×','Delete song', () => {
         if (!confirm('Delete ' + s.title + ' and its setlist entries?')) return;
@@ -116,7 +119,7 @@ function renderLists() {
       doc.setlist.splice(i, 0, doc.setlist.splice(from, 1)[0]); changed();
     };
     const choose = button('', 'Select setlist item', () => pick(id, 0, i), 'choose');
-    choose.append(el('strong','', (i+1) + '. ' + s.title), el('small','',s.key + ' · Capo ' + s.capo));
+    choose.append(el('strong','', (i+1) + '. ' + s.title), el('small','',songKeyLabel(s)));
     row.append(choose, button('↑','Move up', () => {
       if (i) { [doc.setlist[i-1], doc.setlist[i]] = [doc.setlist[i], doc.setlist[i-1]]; changed(); }
     }), button('×','Remove from setlist', () => {doc.setlist.splice(i,1); changed();}));
@@ -633,7 +636,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=26').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=27').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
