@@ -1,5 +1,6 @@
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=33';
-import * as cloud from './cloud.js?v=33';
+import {exportSlides} from './slide-export.js?v=34';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=34';
+import * as cloud from './cloud.js?v=34';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -333,6 +334,33 @@ $('editForm').onsubmit = e => {
 };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).close());
 const colors = ['#000000','#101a2d','#203b36','#342744','#442c2c','#e8e5db'];
+function slidesForExport(scope) {
+  const songs = scope === 'set' ? doc.setlist.map(id => doc.songs.find(s => s.id === id)).filter(Boolean) : [song()].filter(Boolean);
+  return songs.flatMap(s => slides(s.chart).map(part => ({
+    text: $('audChords').checked ? leader(part) : lyrics(part),
+    color:s.backgroundColor || '#101a2d', image:s.backgroundImage || '', layout:songLayout(s)
+  })));
+}
+document.querySelectorAll('[data-slide-export]').forEach(button => button.onclick = () => {
+  $('exportScope').value = song() ? 'song' : 'set';
+  $('slideExportStatus').textContent = '';
+  $('slideExportDialog').showModal();
+});
+$('slideExportForm').onsubmit = async e => {
+  e.preventDefault();
+  const scope = $('exportScope').value, format = $('exportFormat').value, items = slidesForExport(scope);
+  if (!items.length) { $('slideExportStatus').textContent = 'Select a song or add songs to the service setlist first.'; return; }
+  $('downloadSlides').disabled = true; $('slideExportStatus').textContent = 'Preparing slides…';
+  try {
+    const blob = await exportSlides(items, format);
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    const name = scope === 'song' ? song()?.title || 'song' : 'service-setlist';
+    link.href = url; link.download = name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.' + format;
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    $('slideExportDialog').close(); notify('Audience slides downloaded.');
+  } catch (error) { $('slideExportStatus').textContent = error.message || 'Could not export slides.'; }
+  finally { $('downloadSlides').disabled = false; }
+};
 $('exportFile').onclick = () => {
   const blob = new Blob([JSON.stringify(doc, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob), link = document.createElement('a');
@@ -644,7 +672,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=33').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=34').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
