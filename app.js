@@ -1,6 +1,6 @@
-import {exportSlides} from './slide-export.js?v=41';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=41';
-import * as cloud from './cloud.js?v=41';
+import {exportSlides} from './slide-export.js?v=42';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=42';
+import * as cloud from './cloud.js?v=42';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -728,7 +728,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=41').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=42').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
