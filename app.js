@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=29';
-import * as cloud from './cloud.js?v=29';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=30';
+import * as cloud from './cloud.js?v=30';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -561,22 +561,15 @@ $('dismissLocalNotice').onclick = () => {
   if (user) sessionStorage.setItem('dismiss-local-copy-' + user.id, '1');
   updateAccountNotice();
 };
-const cloudIntroKey = 'worship-cloud-intro-seen-v1';
 function showSignIn() {
   setAuthMode('signin'); accountInfo(); $('auth').showModal();
 }
 function showCloudWelcome() { $('cloudWelcome').showModal(); }
 $('account').onclick = () => {
-  let seen = false;
-  try { seen = localStorage.getItem(cloudIntroKey) === '1'; } catch { /* storage unavailable */ }
-  if (cloud.currentUser() || seen || !cloud.configured) showSignIn();
+  if (cloud.currentUser()) showSignIn();
   else showCloudWelcome();
 };
 $('continueFree').onclick = () => $('cloudWelcome').close();
-$('continueCloud').onclick = () => {
-  try { localStorage.setItem(cloudIntroKey, '1'); } catch { /* storage unavailable */ }
-  $('cloudWelcome').close(); showSignIn();
-};
 $('aboutCloud').onclick = () => { $('auth').close(); showCloudWelcome(); };
 $('emailForm').onsubmit = async e => {
   e.preventDefault();
@@ -651,7 +644,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=29').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=30').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
