@@ -1,5 +1,5 @@
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=27';
-import * as cloud from './cloud.js?v=27';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, songDetailsFromUrl, leader} from './chart.js?v=28';
+import * as cloud from './cloud.js?v=28';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
 let doc = empty(), scope = 'local', revision = null, dirty = false, ready = false;
@@ -417,6 +417,7 @@ $('present').onclick = () => {
   studioContinuous = $('continuous').checked;
   $('continuous').checked = true;
   $('showStage').checked = false; $('showLeader').checked = true; $('showNext').checked = true;
+  $('hideAbove').checked = true;
   document.querySelector('.shell').classList.add('collapsed');
   $('presentTools').hidden = false; applyPanels(); render();
   openAudienceWindow();
@@ -432,13 +433,19 @@ function endPresent() {
 }
 $('endPresent').onclick = endPresent;
 function applyPanels() {
+  $('hideAboveLabel').hidden = !presenting;
+  const hideAbove = presenting && $('hideAbove').checked;
+  document.querySelector('.top').hidden = hideAbove;
+  $('aboveControls').hidden = hideAbove;
   document.body.classList.toggle('operator-only', presenting && !$('showStage').checked);
   $('stage').hidden = presenting && !$('showStage').checked;
   document.querySelector('.stage-heading').hidden = presenting && !$('showStage').checked;
   $('leader').parentElement.hidden = presenting && !$('showLeader').checked;
   $('upcoming').parentElement.hidden = presenting && !$('showNext').checked;
 }
+$('hideAbove').onchange = () => { applyPanels(); if (!$('aboveControls').hidden) fitStage(); };
 for (const id of ['showStage','showLeader','showNext']) $(id).onchange = () => {
+  if (id === 'showStage' && $('showStage').checked) $('hideAbove').checked = false;
   applyPanels();
   if (presenting && id === 'showLeader' && $('showLeader').checked) render();
 };
@@ -636,7 +643,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=27').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=28').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
