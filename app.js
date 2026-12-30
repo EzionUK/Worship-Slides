@@ -58,7 +58,7 @@ async function openScope(user) {
   document.querySelector('.shell').inert = true;
   scope = user ? user.id : 'local'; conflict = false; ready = false; selected = null; index = 0; blackout = false;
   const hadCache = loadCache(); render();
-  if (!user) { ready = true; status('Local workspace'); document.querySelector('.shell').inert = false; return; }
+  if (!user) { ready = true; status('Local'); document.querySelector('.shell').inert = false; return; }
   status('Connecting…');
   try {
     const remote = await cloud.readCloud();
@@ -700,7 +700,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=44').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=45').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
