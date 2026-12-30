@@ -281,7 +281,7 @@ function openEditor(s=null) {
   editing = s?.id || null; $('editTitle').textContent = s ? 'Edit Song' : 'Add Song';
   $('songTitle').value = s?.title || ''; $('chart').value = s?.chart || '';
   $('songArtist').value = s?.artist || '';
-  $('sourceUrl').value = s?.sourceUrl || ''; updateSourceLink();
+  $('addPasteHint').hidden = Boolean(s);
   $('key').value = s?.key || ''; $('capo').value = String(s?.capo || 0);
   editShape = $('key').value ? shapeKey($('key').value, $('capo').value) : null;
   $('shape').value = editShape || '';
@@ -290,19 +290,6 @@ function openEditor(s=null) {
   lastTuning = currentTuning(); updateResetKey();
   $('editor').showModal();
 }
-function sourceLink() {
-  try {
-    const url = new URL($('sourceUrl').value.trim());
-    return url.protocol === 'https:' && !url.username && !url.password ? url : null;
-  } catch { return null; }
-}
-function updateSourceLink() {
-  const url = sourceLink();
-  $('openSource').hidden = !url;
-  if (url) $('openSource').href = url.href;
-  else $('openSource').removeAttribute('href');
-}
-$('sourceUrl').addEventListener('input', updateSourceLink);
 function applyShape(next) {
   if (editShape && next) $('chart').value = transpose($('chart').value, editShape, next);
   editShape = next || null;
@@ -368,10 +355,8 @@ $('chart').addEventListener('paste', e => {
 $('editForm').onsubmit = e => {
   e.preventDefault(); const title = $('songTitle').value.trim(), chart = $('chart').value.trim();
   if (!title || !chart) {notify('Enter a title and lyrics or chords.'); return;}
-  const source = sourceLink();
-  if ($('sourceUrl').value.trim() && !source) {notify('Use a valid HTTPS source URL.'); return;}
   const old = doc.songs.find(s => s.id === editing);
-  const s = {...old, id:editing || crypto.randomUUID(), title, artist:$('songArtist').value.trim(), chart, key:$('key').value, capo:Number($('capo').value), originalKey:originalTuning?.key || $('key').value, originalCapo:originalTuning?.capo ?? Number($('capo').value), sourceUrl:source?.href || null};
+  const s = {...old, id:editing || crypto.randomUUID(), title, artist:$('songArtist').value.trim(), chart, key:$('key').value, capo:Number($('capo').value), originalKey:originalTuning?.key || $('key').value, originalCapo:originalTuning?.capo ?? Number($('capo').value)};
   if (old) doc.songs = doc.songs.map(x => x.id === editing ? s : x); else doc.songs.push(s);
   $('editor').close(); selected = s.id; index = 0; changed();
 };
@@ -715,7 +700,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=42').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=44').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
