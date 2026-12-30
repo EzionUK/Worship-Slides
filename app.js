@@ -1,5 +1,5 @@
 import {exportSlides} from './slide-export.js?v=42';
-import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, songDetailsFromUrl, leader} from './chart.js?v=42';
+import {keys, shapeKey, soundingKey, estimateCapo, inferShapeKey, transpose, slides, lyrics, formatChart, chartMetadata, normalizeSectionHeadings, leader} from './chart.js?v=42';
 import * as cloud from './cloud.js?v=42';
 const $ = id => document.getElementById(id);
 const empty = () => ({version:1, songs:[], setlist:[]});
@@ -303,19 +303,6 @@ function updateSourceLink() {
   else $('openSource').removeAttribute('href');
 }
 $('sourceUrl').addEventListener('input', updateSourceLink);
-$('useSource').onclick = () => {
-  const url = sourceLink();
-  if (!url) { notify('Enter a valid HTTPS song page URL first.'); return; }
-  const details = songDetailsFromUrl(url);
-  if (!details) { notify('Enter the song title and artist manually.'); return; }
-  if (($('songTitle').value && $('songTitle').value !== details.title ||
-      details.artist && $('songArtist').value && $('songArtist').value !== details.artist) &&
-      !confirm('Replace the current song details with those from this URL?')) return;
-  $('songTitle').value = details.title;
-  if (details.artist) $('songArtist').value = details.artist;
-  notify(details.artist ? 'Title and artist suggested. Check them before saving.' :
-    'Title suggested. This URL does not identify an artist; enter it manually.');
-};
 function applyShape(next) {
   if (editShape && next) $('chart').value = transpose($('chart').value, editShape, next);
   editShape = next || null;
