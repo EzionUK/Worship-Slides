@@ -105,3 +105,9 @@
 .title-line h1{overflow-wrap:anywhere;min-width:0}
 .title-edit{display:grid;place-items:center;width:34px;height:34px;padding:7px;flex:none}
 .title-edit svg{width:18px;height:18px}
+
+/* Operator text zoom stays independent of the audience slide layout. */
+.panel-zoom{display:inline-flex;align-items:center;gap:3px}
+.panel-zoom button{padding:4px 7px;min-width:28px;font-size:.78rem;line-height:1.3}
+.lower .panel pre{font-size:calc(clamp(13px,1.5vw,23px) * var(--panel-zoom,1))}
+.presenting .lower .panel pre{font-size:calc(clamp(14px,1.7vw,26px) * var(--panel-zoom,1))}

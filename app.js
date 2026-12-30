@@ -252,6 +252,28 @@ $('searchToggle').onclick = () => setSearchOpen($('searchToggle').getAttribute('
 $('search').addEventListener('keydown', e => {
   if (e.key === 'Escape') {e.preventDefault(); setSearchOpen(false);}
 });
+// Each operator panel has its own text zoom, independent of audience sizing.
+document.querySelectorAll('[data-zoom]').forEach(controls => {
+  const storageKey = 'worship-panel-zoom-' + controls.dataset.zoom;
+  const panel = controls.closest('.panel'), reset = controls.querySelector('[data-reset]');
+  let zoom = 100;
+  try {
+    const saved = Number(localStorage.getItem(storageKey));
+    if (saved >= 70 && saved <= 200 && saved % 10 === 0) zoom = saved;
+  } catch { /* storage unavailable */ }
+  function applyZoom() {
+    panel.style.setProperty('--panel-zoom', String(zoom / 100));
+    reset.textContent = zoom + '%';
+    controls.querySelector('[data-step="-1"]').disabled = zoom <= 70;
+    controls.querySelector('[data-step="1"]').disabled = zoom >= 200;
+    try { localStorage.setItem(storageKey, String(zoom)); } catch { /* storage unavailable */ }
+  }
+  controls.querySelectorAll('[data-step]').forEach(button => {
+    button.onclick = () => { zoom = Math.max(70, Math.min(200, zoom + Number(button.dataset.step) * 10)); applyZoom(); };
+  });
+  reset.onclick = () => { zoom = 100; applyZoom(); };
+  applyZoom();
+});
 $('nextChords').onchange = render;
 $('audChords').onchange = render; $('continuous').onchange = render;
 $('sidebarToggle').onclick = () => document.querySelector('.shell').classList.toggle('collapsed');
@@ -702,7 +724,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=46').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=47').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
