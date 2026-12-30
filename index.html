@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2d"><title>Worship Slides Studio</title><link rel="stylesheet" href="./style.css?v=30"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2d"><title>Worship Slides Studio</title><link rel="stylesheet" href="./style.css?v=31"></head>
 <body>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
@@ -36,12 +36,12 @@
 <dialog id="editor"><form id="editForm"><div class="dialog-head"><h2 id="editTitle">Add Song</h2><button type="button" data-close="editor">✕</button></div>
 <label>Song website URL<input id="sourceUrl" type="url" placeholder="https://…"></label>
 <div class="source-actions"><button type="button" id="useSource">Use link for title &amp; artist</button><a id="openSource" target="_blank" rel="noopener noreferrer" hidden>Open website ↗</a></div>
-<p class="hint">Save the source link here. Open the website and paste a chart you have permission to use below for automatic slide formatting.</p>
+<p class="hint">Save the source link here. Open the website and paste a chart you have permission to use below for automatic slide formatting. (Try Select All -> Copy -> Paste the whole website if encountered difficulty.)</p>
 <label>Song title<input id="songTitle" required maxlength="200"></label>
 <label>Singer / artist<input id="songArtist" maxlength="200" placeholder="Artist name"></label>
 <div class="fields key-fields"><label>Sounding key<select id="key" required></select></label><label>Capo fret<select id="capo"></select></label><label>Chord shapes<select id="shape" required></select></label></div>
-<label>Lyrics and chords<textarea id="chart" rows="13" placeholder="Paste your authorized lyrics and [G]chords here. Separate slides with a blank line."></textarea></label>
-<p class="hint">Use [G] before a word for chords. Changing the sounding key, capo or chord shapes updates the chart automatically.</p>
+<label>Lyrics and chords<textarea id="chart" rows="13" placeholder="Paste your authorized lyrics and [G]chords here."></textarea></label>
+<p class="hint">Separate slides with a blank line. Use [G] before a word for chords. Changing the sounding key, capo or chord shapes updates the chart automatically.</p>
 <div class="dialog-actions"><button type="submit" class="primary">Save Song</button></div></form></dialog>
 <dialog id="cloudWelcome" aria-labelledby="cloudWelcomeTitle">
  <div class="dialog-head"><span class="cloud-badge">Worship Slides Cloud</span><button data-close="cloudWelcome" aria-label="Close dialog">✕</button></div>
@@ -97,5 +97,5 @@
 <label>Line spacing <output id="spacingValue"></output><input id="lineSpacing" type="range" min="1" max="2" step="0.1"></label>
 <div class="dialog-actions"><button id="resetLayout">Reset defaults</button><button data-close="layoutDialog">Done</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./config.js"></script><script type="module" src="./app.js?v=30"></script>
+<script src="./config.js"></script><script type="module" src="./app.js?v=31"></script>
 </body></html>
