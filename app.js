@@ -215,7 +215,8 @@ function render() {
     }
   } else leaderArea.append(el('pre','',leader(parts[index] || '')));
   const nextSong = presenting && servicePosition >= 0 ? doc.songs.find(x => x.id === doc.setlist[servicePosition+1]) : null;
-  $('upcoming').textContent = lyrics(parts[index+1] || (nextSong ? slides(nextSong.chart)[0] : '') || '');
+  const upcoming = parts[index+1] || (nextSong ? slides(nextSong.chart)[0] : '') || '';
+  $('upcoming').textContent = $('nextChords').checked ? leader(upcoming) : lyrics(upcoming);
   $('blackout').textContent = blackout ? 'Unblackout' : 'Blackout';
   $('background').disabled = !s;
   $('layout').disabled = !s;
@@ -251,6 +252,7 @@ $('searchToggle').onclick = () => setSearchOpen($('searchToggle').getAttribute('
 $('search').addEventListener('keydown', e => {
   if (e.key === 'Escape') {e.preventDefault(); setSearchOpen(false);}
 });
+$('nextChords').onchange = render;
 $('audChords').onchange = render; $('continuous').onchange = render;
 $('sidebarToggle').onclick = () => document.querySelector('.shell').classList.toggle('collapsed');
 $('clearSet').onclick = () => {if (doc.setlist.length && confirm('Clear this service setlist?')) {doc.setlist = []; changed();}};
@@ -700,7 +702,7 @@ async function start() {
     $('auth').showModal();
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
-    navigator.serviceWorker.register('./sw.js?v=45').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=46').catch(() => {});
 }
 window.addEventListener('online', () => {if (scope !== 'local' && !conflict) sync();});
 start();
